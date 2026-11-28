@@ -40,6 +40,11 @@ function api(req, body) {
     actividad: LOG, errores: [] });
   if (p === '/admin/provision/jobs') return ok([{ id: 'a', tenant: 'ensayo', plan_nombre: 'Crecimiento', estado: 'en_curso', paso: 'Usuario del cliente y marca', segundos: 240 }]);
   if (p === '/admin/provision/health') return { success: true, status: 'ok' };
+  if (p === '/admin/v2/dominios' && m === 'GET') return ok([
+    { domain: 'vencido.com.py', managed: true, expires_on: '2026-11-20', dias: -8, estado: 'falla', usos: [], cargado: true, notes: null },
+    { domain: 'nuevo.com.py', managed: true, expires_on: null, dias: null, estado: 'aviso', usos: ['HEPTA Mail · nuevo.com.py'], cargado: false },
+    { domain: 'rygtech.com.py', managed: true, expires_on: '2027-09-25', dias: 301, estado: 'ok', usos: ['HEPTA ERP · Sistema de Rodri'], cargado: true, notes: 'RYG Tech <b>x</b>' }]);
+  if (p.startsWith('/admin/v2/dominios/') && m === 'PUT') { llamadas.push('DOMINIO ' + p + ' ' + JSON.stringify(body)); return ok({}); }
   if (p === '/admin/v2/estado') return ok({ revisado: h(0.01), duracion_ms: 900, estado: 'falla', cuenta: { ok: 3, aviso: 1, falla: 1, sin_dato: 0 }, grupos: [
     { id: 'erp', nombre: 'HEPTA ERP', enlace: '#/servicios/erp', estado: 'falla', chequeos: [{ estado: 'ok', nombre: 'API de alta de tenants', detalle: 'responde · 40 ms' }, { estado: 'ok', nombre: 'API del NGINX perimetral', detalle: 'responde · 30 ms' },
       { estado: 'falla', nombre: 'Tenants activos', detalle: '1 de 4 no responden', items: [{ estado: 'ok', nombre: 'Estudio Elena Prono', detalle: 'elenaprono.com.py · 120 ms', enlace: '#/servicios/erp?q=elenaprono.com.py' }, { estado: 'falla', nombre: 'Sistema de Rodri <b>x</b>', detalle: 'rygtech.com.py · ENOTFOUND', enlace: '#/servicios/erp?q=rygtech.com.py' }] }] },
@@ -212,7 +217,16 @@ const server = http.createServer((req, res) => {
     await ver('#/servicios/drive', '#tb tr td b');
     check(`[${tag}] drive: secretos sin bajar`, /sin bajar/.test(await page.textContent('#tb')));
     await ver('#/servicios/dominios', 'table');
-    check(`[${tag}] dominios propios`, /rygtech.com.py/.test(await page.textContent('#cont')));
+    t = await page.textContent('#cont');
+    check(`[${tag}] dominios: vencido arriba, sin cargar y el de RYG con su uso`, /vencido\.com\.py[\s\S]*venció hace 8 días[\s\S]*nuevo\.com\.py[\s\S]*sin cargar[\s\S]*rygtech\.com\.py[\s\S]*en 301 días/.test(t) && /Sistema de Rodri/.test(t), t.slice(0, 160));
+    check(`[${tag}] dominios: notas escapadas`, /RYG Tech <b>x<\/b>/.test(t));
+    await page.click('#cont [data-ed="1"]');
+    await page.fill('#d-vence', '2027-05-25');
+    await page.click('.modal-pie .btn.pri');
+    await page.waitForFunction(() => !document.querySelector('.velo'));
+    check(`[${tag}] dominios: cargar fecha manda el PUT`, llamadas.some(c => typeof c === 'string' && c.startsWith('DOMINIO /admin/v2/dominios/nuevo.com.py') && c.includes('"expires_on":"2027-05-25"') && c.includes('"managed":true')));
+    await page.waitForSelector('#cont table');
+    await foto('dominios');
 
     await ver('#/leads', '[data-lead]');
     await page.selectOption('[data-lead="9"]', 'contacted');

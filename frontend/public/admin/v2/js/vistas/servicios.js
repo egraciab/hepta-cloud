@@ -1,9 +1,9 @@
-// Servicios: HEPTA ERP (con acciones), HEPTA Mail, HEPTA Drive y Dominios propios.
+// Servicios: HEPTA ERP (con acciones), HEPTA Mail, HEPTA Drive y Dominios (vencimiento en NIC.PY).
 // Mail y Drive se listan acá; sus acciones (casillas, DNS, usuarios, secretos, baja) siguen en el Admin actual.
-import { html, raw, api, fecha, hace, chipEstado, paginar, normal, icono, PLANES } from '../core.js';
+import { html, raw, api, fecha, hace, chipEstado, paginar, normal, icono, PLANES, modal, confirmar, toast } from '../core.js';
 import { menuInstancia } from '../acciones.js';
 
-const PESTANAS = [['erp', 'HEPTA ERP'], ['mail', 'HEPTA Mail'], ['drive', 'HEPTA Drive'], ['dominios', 'Dominios propios']];
+const PESTANAS = [['erp', 'HEPTA ERP'], ['mail', 'HEPTA Mail'], ['drive', 'HEPTA Drive'], ['dominios', 'Dominios']];
 
 export async function render(v, rt, salio) {
   const tab = PESTANAS.some(p => p[0] === rt.partes[1]) ? rt.partes[1] : 'erp';
@@ -126,18 +126,65 @@ async function drive(cont, rt, salio) {
   pintar();
 }
 
-// ── Dominios propios (de los tenants) ────────────────────────
+// ── Dominios: vencimiento en NIC.PY (n97) ────────────────────
+// Lista los cargados y los que algún servicio usa sin estar cargados. Lo que vence primero (o no tiene fecha) va arriba.
+const CHIP_DOM = { ok: 'ok', aviso: 'warn', falla: 'bad' };
+function textoVence(d) {
+  if (!d.managed) return html`<span class="muted">lo renueva el cliente</span>`;
+  if (d.dias === null) return html`<span class="chip warn">sin cargar</span>`;
+  const t = d.dias < 0 ? `venció hace ${-d.dias} días` : d.dias === 0 ? 'vence hoy' : `en ${d.dias} días`;
+  return html`<span class="chip ${CHIP_DOM[d.estado]}">${t}</span>`;
+}
+
 async function dominios(cont, salio) {
-  cont.innerHTML = html`<div class="cargando">Cargando (pregunta también al agente de HEPTA Drive)…</div>`.s;
-  const [r, d] = await Promise.all([api('GET', '/admin/instances'), api('GET', '/admin/drive', undefined, { silencioso: true })]);
-  if (salio()) return;
-  const lista = (r.success ? r.data.filter(i => i.custom_domain && i.status !== 'cancelled') : [])
-    .map(i => ({ dominio: i.custom_domain, servicio: 'HEPTA ERP', instancia: i.db_name, cliente: i.full_name || i.email, estado: i.status }))
-    .concat((d.success ? d.data.instancias.filter(i => i.dominio) : [])
-      .map(i => ({ dominio: i.dominio, servicio: 'HEPTA Drive', instancia: i.fqdn || i.slug, cliente: i.registro && i.registro.cliente, estado: i.suspendida ? 'suspended' : (i.registro && i.registro.status) || 'active' })));
-  cont.innerHTML = html`<section class="card"><div class="tabla-caja"><table><thead><tr><th scope="col">Dominio</th><th scope="col">Servicio</th><th scope="col">Instancia</th><th scope="col">Cliente</th><th scope="col">Estado</th></tr></thead><tbody>
-    ${lista.length ? lista.map(i => html`<tr><td><a href="https://${i.dominio}" target="_blank" rel="noopener"><b>${i.dominio}</b></a></td><td>${i.servicio}</td><td>${i.instancia}</td><td>${i.cliente || '—'}</td><td>${chipEstado(i.estado)}</td></tr>`)
-      : html`<tr><td colspan="5" class="vacio">${r.success ? 'Ningún servicio tiene dominio propio todavía. Se activa desde Servicios → ⋯ → Dominio propio.' : r.error}</td></tr>`}
-    </tbody></table></div></section>
-    <p class="muted chico">El vencimiento en NIC.PY de cada dominio gestionado se va a cargar acá (próxima entrega).</p>`.s;
+  const cargar = async () => {
+    cont.innerHTML = html`<div class="cargando">Cargando…</div>`.s;
+    const r = await api('GET', '/admin/v2/dominios');
+    if (salio()) return;
+    if (!r.success) { cont.innerHTML = html`<div class="aviso bad">${r.error || 'No se pudieron leer los dominios'}</div>`.s; return; }
+    const lista = r.data;
+    cont.innerHTML = html`<div class="filtros"><span class="muted chico">Avisa por correo a los 30, 7 y 1 días y el día del vencimiento. La fecha es la que figura en NIC.PY.</span>
+        <div class="flex"></div><button class="btn sm pri" type="button" id="d-nuevo">+ Agregar dominio</button></div>
+      <section class="card"><div class="tabla-caja"><table><thead><tr><th scope="col">Dominio</th><th scope="col">Vence</th><th scope="col">Faltan</th><th scope="col">Se usa en</th><th scope="col"><span class="sr">Acciones</span></th></tr></thead><tbody>
+      ${lista.length ? lista.map((d, i) => html`<tr><td><b>${d.domain}</b>${d.notes ? html`<div class="muted chico">${d.notes}</div>` : ''}</td>
+          <td>${d.expires_on ? fecha(d.expires_on + 'T12:00:00') : '—'}</td><td>${textoVence(d)}</td>
+          <td class="chico">${d.usos.length ? d.usos.map(u => html`<div>${u}</div>`) : html`<span class="muted">—</span>`}</td>
+          <td style="text-align:right"><button class="btn sm" type="button" data-ed="${i}">${d.cargado ? 'Editar' : 'Cargar fecha'}</button></td></tr>`)
+        : html`<tr><td colspan="5" class="vacio">Todavía no hay dominios. Agregá los que renueva HEPTA ante NIC.PY.</td></tr>`}
+      </tbody></table></div></section>`.s;
+    cont.querySelector('#d-nuevo').addEventListener('click', () => editar(null));
+    cont.querySelectorAll('[data-ed]').forEach(b => b.addEventListener('click', () => editar(lista[Number(b.dataset.ed)])));
+  };
+
+  const editar = (d) => {
+    const nuevo = !d;
+    d = d || { domain: '', managed: true, expires_on: '', notes: '' };
+    const botones = [{ texto: 'Cancelar' }];
+    if (d.cargado) botones.push({ texto: 'Quitar de la lista', clase: 'peligro', accion: async (cerrar) => {
+      if (!(await confirmar({ titulo: `Quitar ${d.domain}`, texto: 'Deja de figurar con su vencimiento y no se avisa más. Si algún servicio lo usa, va a volver a aparecer como "sin cargar".', boton: 'Quitar', peligro: true }))) return true;
+      const r = await api('DELETE', `/admin/v2/dominios/${encodeURIComponent(d.domain)}`);
+      if (!r.success) return true;
+      toast(`${d.domain} quitado`, 'ok'); cerrar(); cargar();
+    } });
+    botones.push({ texto: 'Guardar', clase: 'pri', accion: async (cerrar, raiz) => {
+      const dom = raiz.querySelector('#d-dom').value.trim().toLowerCase();
+      const managed = raiz.querySelector('#d-man').checked;
+      const expires_on = raiz.querySelector('#d-vence').value || null;
+      const notes = raiz.querySelector('#d-notas').value.trim() || null;
+      if (managed && !expires_on) { toast('Cargá la fecha de vencimiento que figura en NIC.PY', 'bad'); return true; }
+      const r = await api('PUT', `/admin/v2/dominios/${encodeURIComponent(dom)}`, { managed, expires_on, notes });
+      if (!r.success) return true;
+      toast(`${dom} guardado`, 'ok'); cerrar(); cargar();
+    } });
+    modal({
+      titulo: nuevo ? 'Agregar dominio' : d.domain,
+      contenido: html`<div class="col" style="gap:12px">
+        <label class="fld">Dominio<input id="d-dom" value="${d.domain}" placeholder="empresa.com.py" autocomplete="off" ${raw(nuevo ? '' : 'readonly')}><span class="ayuda">El registrable, sin subdominios.</span></label>
+        <label class="fld" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="d-man" ${raw(d.managed ? 'checked' : '')}> Lo renueva HEPTA (Dominio gestionado)</label>
+        <label class="fld">Vence en NIC.PY<input type="date" id="d-vence" value="${d.expires_on || ''}"><span class="ayuda">Después de renovar, cargá la fecha nueva: los avisos vuelven a empezar.</span></label>
+        <label class="fld">Notas (opcional)<input id="d-notas" value="${d.notes || ''}" maxlength="500" placeholder="Cliente, titular, quién paga…"></label></div>`,
+      botones,
+    });
+  };
+  cargar();
 }

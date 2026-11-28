@@ -50,12 +50,16 @@ net.connect = () => {            // los puertos de correo "abren" al instante
   const { Pool } = require('pg');
   const pool = new Pool({ host: process.env.DB_HOST, port: process.env.DB_PORT, database: 'hc', user: 'hc' });
   const q = (s, p) => pool.query(s, p);
-  await q(`DROP TABLE IF EXISTS monitor_reportes, instances, site_config, users, token_blacklist CASCADE;
+  await q(`DROP TABLE IF EXISTS monitor_reportes, managed_domains, mail_domains, admin_logs, instances, site_config, users, token_blacklist CASCADE;
+    CREATE TABLE admin_logs (id serial, user_id int, action text, target text, detail text);
+    CREATE TABLE mail_domains (id serial, domain text);
     CREATE TABLE token_blacklist (jti text);
     CREATE TABLE users (id serial PRIMARY KEY, email text, full_name text, role text, is_active boolean DEFAULT true);
     CREATE TABLE site_config (key text PRIMARY KEY, value text);
     CREATE TABLE instances (id serial PRIMARY KEY, user_id int, label text, db_name text, instance_url text, status text, custom_domain text);`);
   await q(require('fs').readFileSync(path.join(ROOT, 'sql/2026-11-28_monitor_reportes.sql'), 'utf8'));
+  await q(require('fs').readFileSync(path.join(ROOT, 'sql/2026-11-28_dominios_vencimiento.sql'), 'utf8'));
+  await q("INSERT INTO mail_domains (domain) VALUES ('rodan.heptacloud.com.py'), ('cliente.com.py')");
   const ADM = (await q("INSERT INTO users (email, full_name, role) VALUES ('steve@hepta.com.py','Esteban','godmode') RETURNING id")).rows[0].id;
   await q(`INSERT INTO site_config VALUES ('provision_api_url','https://provision.test'),('perimetral_api_url','https://perimetral.test')`);
   await q(`INSERT INTO instances (label, db_name, status, custom_domain) VALUES
@@ -86,7 +90,7 @@ net.connect = () => {            // los puertos de correo "abren" al instante
   check('sin token: 401', r.status === 401);
   r = await pedir('GET', '/api/admin/v2/estado');
   let d = r.body.data;
-  check('responde con 5 grupos', r.status === 200 && d.grupos.map(g => g.id).join() === 'erp,mail,drive,respaldos,afuera', d && d.grupos.map(g => g.id).join());
+  check('responde con 6 grupos', r.status === 200 && d.grupos.map(g => g.id).join() === 'erp,mail,drive,dominios,respaldos,afuera', d && d.grupos.map(g => g.id).join());
   const erp = grupo(d, 'erp');
   check('ERP: API de alta ok, perimetral caído', erp.chequeos[0].estado === 'ok' && erp.chequeos[1].estado === 'falla' && /ECONNREFUSED/.test(erp.chequeos[1].detalle));
   const ten = erp.chequeos[2];
@@ -101,7 +105,9 @@ net.connect = () => {            // los puertos de correo "abren" al instante
   const drv = grupo(d, 'drive');
   check('Drive: firmas viejas son aviso, no falla', drv.estado === 'aviso' && drv.chequeos.find(x => x.nombre === 'Firmas de ClamAV').estado === 'aviso');
   check('Respaldos y vista de afuera: sin dato hasta que reporte el vigía', grupo(d, 'respaldos').estado === 'sin_dato' && grupo(d, 'afuera').estado === 'sin_dato');
-  check('el peor estado manda y se cuenta por grupo', d.estado === 'falla' && d.cuenta.falla === 2 && d.cuenta.aviso === 1 && d.cuenta.sin_dato === 2, JSON.stringify(d.cuenta));
+  check('el peor estado manda y se cuenta por grupo', d.estado === 'falla' && d.cuenta.falla === 2 && d.cuenta.aviso === 2 && d.cuenta.sin_dato === 2, JSON.stringify(d.cuenta));
+  const gd = grupo(d, 'dominios');
+  check('Dominios: los que se usan sin fecha cargada son aviso (registrable, sin subdominio)', gd.estado === 'aviso' && /heptacloud.com.py/.test(gd.chequeos[1].detalle) && /propio.com.py/.test(gd.chequeos[1].detalle) && !/rodan\./.test(gd.chequeos[1].detalle), gd.chequeos.map(x => x.detalle).join(' | '));
 
   // ── Caché ──
   const antes = pedidosFetch;
@@ -165,6 +171,46 @@ net.connect = () => {            // los puertos de correo "abren" al instante
   r = await pedir('GET', '/api/admin/v2/estado');
   d = r.body.data;
   check('vigía sin reportar hace 40 min: aviso, también en respaldos', grupo(d, 'afuera').chequeos[0].estado === 'aviso' && grupo(d, 'respaldos').chequeos.some(x => /40 min/.test(x.detalle)));
+
+  // ── Dominios: carga, validación, estado y avisos ──
+  const dom = require(path.join(ROOT, 'backend/services/dominios'));
+  check('registrable: .com.py de tres partes, .py y .com de dos', dom.registrable('drive.elenaprono.com.py') === 'elenaprono.com.py' && dom.registrable('www.algo.py') === 'algo.py' && dom.registrable('a.b.example.com') === 'example.com');
+  const enDias = (n) => { const f = new Date(Date.now() + n * 86400000); return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Asuncion' }).format(f); };
+  r = await pedir('PUT', '/api/admin/v2/dominios/drive.elenaprono.com.py', { cuerpo: { expires_on: enDias(100) } });
+  check('PUT con subdominio: 400', r.status === 400 && r.body.code === 'BAD_DOMAIN');
+  r = await pedir('PUT', '/api/admin/v2/dominios/propio.com.py', { cuerpo: {} });
+  check('PUT gestionado sin fecha: 400', r.status === 400 && r.body.code === 'NEED_DATE');
+  r = await pedir('PUT', '/api/admin/v2/dominios/propio.com.py', { cuerpo: { expires_on: '2027-02-31x' } });
+  check('PUT con fecha rota: 400', r.status === 400 && r.body.code === 'BAD_DATE');
+  r = await pedir('PUT', '/api/admin/v2/dominios/propio.com.py', { cuerpo: { expires_on: enDias(25), notes: 'Propio S.A.' } });
+  check('PUT válido: 200 y queda en admin_logs', r.status === 200 && (await q("SELECT 1 FROM admin_logs WHERE action='dominio_vencimiento' AND target='propio.com.py'")).rowCount === 1);
+  await pedir('PUT', '/api/admin/v2/dominios/heptacloud.com.py', { cuerpo: { expires_on: enDias(300) } });
+  await pedir('PUT', '/api/admin/v2/dominios/cliente.com.py', { cuerpo: { managed: false } });
+  await pedir('PUT', '/api/admin/v2/dominios/vencido.com.py', { cuerpo: { expires_on: enDias(-2) } });
+  r = await pedir('GET', '/api/admin/v2/dominios');
+  const ld = r.body.data;
+  check('lista: vencido primero, después el de 25 días, con sus usos', ld[0].domain === 'vencido.com.py' && ld[0].estado === 'falla' && ld[1].domain === 'propio.com.py' && ld[1].dias === 25 && ld[1].estado === 'aviso' && ld[1].usos.some(u => /Propio/.test(u)), ld.map(x => `${x.domain}:${x.dias}`).join(','));
+  check('lista: el que renueva el cliente queda en orden', ld.find(x => x.domain === 'cliente.com.py').estado === 'ok');
+  r = await pedir('GET', '/api/admin/v2/estado');
+  const gd2 = grupo(r.body.data, 'dominios');
+  check('Estado: guardar renueva el panel y un vencido es falla', gd2.estado === 'falla' && /2 vencen en 30 días o menos/.test(gd2.chequeos[0].detalle) && gd2.chequeos.length === 1, gd2.chequeos.map(x => x.detalle).join(' | '));
+
+  const correos = [];
+  const enviar = async (m) => { correos.push(m); return true; };
+  await q("INSERT INTO site_config VALUES ('notify_dominios_email','avisos@hepta.com.py')");
+  let env = await dom.revisarAvisos({ enviar });
+  check('avisos: uno por dominio en su umbral (30 para el de 25 días, 0 para el vencido)', env.length === 2 && env.find(x => x.domain === 'propio.com.py').umbral === 30 && env.find(x => x.domain === 'vencido.com.py').umbral === 0 && correos.every(c => c.to === 'avisos@hepta.com.py'), JSON.stringify(env));
+  check('avisos: asunto claro', correos.some(c => /propio.com.py vence en 25 días/.test(c.subject)) && correos.some(c => /vencido.com.py venció hace 2 días/.test(c.subject)));
+  env = await dom.revisarAvisos({ enviar });
+  check('avisos: no se repiten en la misma etapa', env.length === 0);
+  env = await dom.revisarAvisos({ enviar, hoy: new Date(Date.now() + 19 * 86400000) });
+  check('avisos: a los 6 días del vencimiento sale el de 7', env.length === 1 && env[0].umbral === 7, JSON.stringify(env));
+  await pedir('PUT', '/api/admin/v2/dominios/propio.com.py', { cuerpo: { expires_on: enDias(390) } });
+  check('renovar (fecha nueva) reinicia los avisos', (await q("SELECT alert_sent_days FROM managed_domains WHERE domain='propio.com.py'")).rows[0].alert_sent_days === null);
+  env = await dom.revisarAvisos({ enviar });
+  check('renovado a 390 días: sin aviso', !env.some(x => x.domain === 'propio.com.py'));
+  r = await pedir('DELETE', '/api/admin/v2/dominios/vencido.com.py');
+  check('DELETE quita el dominio', r.status === 200 && (await q("SELECT 1 FROM managed_domains WHERE domain='vencido.com.py'")).rowCount === 0);
 
   // ── Una revisión que explota no tumba el panel ──
   drive.salud = async () => { throw new Error('el agente de HEPTA Drive no respondió a tiempo'); };
