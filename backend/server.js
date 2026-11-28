@@ -110,6 +110,9 @@ app.get('*', (req, res) =>
 // Altas de HEPTA Drive que quedaron abiertas si el backend se reinició: se retoman solas
 require('./services/drive').reanudar().catch(() => {});
 
+// Avisos de vencimiento de dominios gestionados (30, 7 y 1 días, y el día): al minuto de arrancar y cada 6 h
+require('./services/dominios').programarAvisos();
+
 app.listen(PORT, () => {
   console.log(`[Hepta Cloud] Servidor corriendo en puerto ${PORT}`);
   console.log(`[Hepta Cloud] Ambiente: ${process.env.NODE_ENV}`);

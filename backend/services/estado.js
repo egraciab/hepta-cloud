@@ -2,7 +2,8 @@
 //  HEPTA CLOUD — Estado de la plataforma (panel "Estado" del Admin nuevo)
 //
 //  Junta en un solo lugar lo que hoy está repartido: HEPTA ERP (API de alta, NGINX perimetral y cada tenant
-//  activo), HEPTA Mail (mailcow y sus contenedores), HEPTA Drive (agente y salud de la VM) y lo que ve el
+//  activo), HEPTA Mail (mailcow y sus contenedores), HEPTA Drive (agente y salud de la VM), el vencimiento de
+//  los dominios gestionados (services/dominios.js) y lo que ve el
 //  vigía de hcsvrnd01 desde afuera, con los respaldos (lo reporta él: POST /api/monitor/vigia).
 //
 //  Cada chequeo termina en uno de cuatro estados: ok · aviso (funciona, pero hay que mirarlo) · falla ·
@@ -16,6 +17,7 @@ const net  = require('net');
 const pool = require('../config/db');
 const drive = require('./drive');
 const mc    = require('./mailcow/client');
+const dominios = require('./dominios');
 
 const CACHE_MS   = 60 * 1000;
 const MINIMO_MS  = 10 * 1000;
@@ -233,13 +235,14 @@ async function seguro(nombre, id, fn) {
 
 async function revisar() {
   const t = Date.now();
-  const [erp, mail, drv, vigia] = await Promise.all([
+  const [erp, mail, drv, dom, vigia] = await Promise.all([
     seguro('HEPTA ERP', 'erp', grupoErp),
     seguro('HEPTA Mail', 'mail', grupoMail),
     seguro('HEPTA Drive', 'drive', grupoDrive),
+    seguro('Dominios', 'dominios', dominios.grupoEstado),
     seguro('Vigía', 'vigia', gruposVigia),
   ]);
-  const grupos = [erp, mail, drv, ...(Array.isArray(vigia) ? vigia : [vigia])].map(g => ({
+  const grupos = [erp, mail, drv, dom, ...(Array.isArray(vigia) ? vigia : [vigia])].map(g => ({
     ...g, estado: peor(g.chequeos.map(x => x.estado)) }));
   const cuenta = { ok: 0, aviso: 0, falla: 0, sin_dato: 0 };
   for (const g of grupos) cuenta[g.estado]++;
@@ -290,4 +293,4 @@ async function guardarReporte(origen, cuerpo) {
   return true;
 }
 
-module.exports = { estado, guardarReporte, _test: { peor, sanearReporte, reiniciar: () => { ultimo = null; } } };
+module.exports = { estado, guardarReporte, olvidar: () => { ultimo = null; }, _test: { peor, sanearReporte, reiniciar: () => { ultimo = null; } } };

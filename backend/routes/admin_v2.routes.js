@@ -11,6 +11,8 @@
 //    GET /api/admin/v2/clientes/:id    → la ficha: datos, usuarios, instancias, drive, correo, leads, actividad
 //    GET /api/admin/v2/buscar?q=       → búsqueda global (Ctrl K)
 //    GET /api/admin/v2/estado          → estado de ERP, Mail, Drive, respaldos y vista de afuera (?fresco=1)
+//    GET /api/admin/v2/dominios        → dominios gestionados con su vencimiento (y los que están en uso sin cargar)
+//    PUT /api/admin/v2/dominios/:d     → carga o cambia el vencimiento de un dominio · DELETE lo quita de la lista
 //
 //  Cada bloque se consulta por separado: si una tabla falla, el resto llega igual y el error va en
 //  `errores` (el Admin muestra "no disponible" en ese bloque en lugar de romperse entero).
@@ -18,6 +20,7 @@
 const router = require('express').Router();
 const pool   = require('../config/db');
 const estado = require('../services/estado');
+const dominios = require('../services/dominios');
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -37,6 +40,43 @@ const uno   = async (sql, params) => (await pool.query(sql, params)).rows[0] || 
 router.get('/v2/estado', async (req, res) => {
   try { res.json({ success: true, data: await estado.estado({ fresco: req.query.fresco === '1' }) }); }
   catch (err) { console.error('[admin/v2 estado]', err.message); res.status(500).json({ success: false, error: 'No se pudo revisar el estado' }); }
+});
+
+// ── Dominios gestionados (vencimiento en NIC.PY) ─────────────
+router.get('/v2/dominios', async (req, res) => {
+  try { res.json({ success: true, data: await dominios.listar() }); }
+  catch (err) { console.error('[admin/v2 dominios]', err.message); res.status(500).json({ success: false, error: 'No se pudieron leer los dominios' }); }
+});
+
+router.put('/v2/dominios/:dominio', async (req, res) => {
+  const dom = String(req.params.dominio || '').trim().toLowerCase();
+  const b = req.body || {};
+  if (!dominios.DOMINIO.test(dom) || dominios.registrable(dom) !== dom)
+    return res.status(400).json({ success: false, error: 'Cargá el dominio registrable, sin subdominios (ej.: empresa.com.py)', code: 'BAD_DOMAIN' });
+  const vence = b.expires_on ? String(b.expires_on) : null;
+  if (vence && !(/^\d{4}-\d{2}-\d{2}$/.test(vence) && !isNaN(Date.parse(vence + 'T00:00:00Z'))))
+    return res.status(400).json({ success: false, error: 'Fecha de vencimiento inválida', code: 'BAD_DATE' });
+  const managed = b.managed !== false;
+  if (managed && !vence) return res.status(400).json({ success: false, error: 'Si lo renueva HEPTA, cargá la fecha de vencimiento', code: 'NEED_DATE' });
+  try {
+    const fila = await dominios.guardar(dom, { managed, expires_on: vence, notes: b.notes ? String(b.notes).slice(0, 500) : null,
+      registrar: b.registrar ? String(b.registrar).slice(0, 40) : 'NIC.PY' }, req.user.id);
+    await pool.query('INSERT INTO admin_logs (user_id,action,target,detail) VALUES ($1,$2,$3,$4)',
+      [req.user.id, 'dominio_vencimiento', dom, `${managed ? 'renueva HEPTA' : 'no lo renueva HEPTA'}${vence ? ` · vence ${vence}` : ''}`]).catch(() => {});
+    estado.olvidar();
+    res.json({ success: true, data: fila });
+  } catch (err) { console.error('[admin/v2 dominios PUT]', err.message); res.status(500).json({ success: false, error: 'No se pudo guardar' }); }
+});
+
+router.delete('/v2/dominios/:dominio', async (req, res) => {
+  const dom = String(req.params.dominio || '').trim().toLowerCase();
+  try {
+    const r = await pool.query('DELETE FROM managed_domains WHERE domain = $1', [dom]);
+    if (!r.rowCount) return res.status(404).json({ success: false, error: 'Ese dominio no está cargado' });
+    await pool.query('INSERT INTO admin_logs (user_id,action,target,detail) VALUES ($1,$2,$3,$4)', [req.user.id, 'dominio_quitado', dom, null]).catch(() => {});
+    estado.olvidar();
+    res.json({ success: true });
+  } catch (err) { console.error('[admin/v2 dominios DELETE]', err.message); res.status(500).json({ success: false, error: 'No se pudo quitar' }); }
 });
 
 // ── Inicio ───────────────────────────────────────────────────

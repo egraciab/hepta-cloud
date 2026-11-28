@@ -116,7 +116,9 @@ CNAME con proxy a nuestro balanceador desde otra cuenta de Cloudflare da error 1
       hasta entonces Facturas no se muestra y Soporte es un formulario que llega por correo.
 - [ ] Admin nuevo (`/admin/v2/`): conviven los dos. El Pedido ya da de alta ERP, Mail y Drive (juntos o solos; el DNS del correo se
       publica recién después de ver qué se crea o reemplaza). **Estado y respaldos** (`services/estado.js`,
-      `GET /api/admin/v2/estado`): ERP, Mail, Drive, respaldos y vista de afuera, con el reporte del vigía por `POST /api/monitor/vigia`.
+      `GET /api/admin/v2/estado`): ERP, Mail, Drive, dominios, respaldos y vista de afuera, con el reporte del vigía por `POST /api/monitor/vigia`.
+      **Dominios** (`services/dominios.js`, tabla `managed_domains`): vencimiento en NIC.PY cargado a mano en Servicios → Dominios,
+      aviso por correo a los 30, 7 y 1 días y el día (`notify_dominios_email`, si no `notify_leads_email`).
       Faltan facturación y suscripción desde el ERP, dominio gestionado, el ERP del grupo en Estado y pasar las pantallas que hoy enlazan al Admin actual (planes,
       contenido, legales, configuración, credenciales, usuarios, baja de instancias). Pruebas: `tests/harness_admin_v2.js`
       (rutas, Postgres efímero), `tests/harness_estado.js` (panel Estado) y `tests/harness_admin_v2_ui.js` (Playwright con API simulada).
