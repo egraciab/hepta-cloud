@@ -14,6 +14,7 @@ const MENU = [
   { grupo: 'Comercial' },
   { id: 'leads', texto: 'Leads', ic: 'leads', cnt: 'leads' },
   { id: 'pagos', texto: 'Pagos', ic: 'pagos', cnt: 'pagos' },
+  { id: 'metricas', texto: 'Métricas del sitio', ic: 'metricas' },
   { viejo: 'plans', texto: 'Planes y adicionales', ic: 'planes' },
   { grupo: 'Sitio web' },
   { viejo: 'services', texto: 'Contenido', ic: 'sitio' },
@@ -25,7 +26,7 @@ const MENU = [
   { viejo: 'users', texto: 'Equipo y usuarios', ic: 'llave' },
   { id: 'actividad', texto: 'Registro de actividad', ic: 'lista' },
 ];
-const VISTAS = { inicio: 'inicio', clientes: 'clientes', servicios: 'servicios', pedido: 'pedido', leads: 'leads', pagos: 'pagos', actividad: 'actividad', estado: 'estado', respaldos: 'estado' };
+const VISTAS = { inicio: 'inicio', clientes: 'clientes', servicios: 'servicios', pedido: 'pedido', leads: 'leads', pagos: 'pagos', actividad: 'actividad', estado: 'estado', respaldos: 'estado', metricas: 'metricas' };
 const contadores = { leads: 0, pagos: 0, estado: 0 };
 let estadoGrave = false;     // alguna falla (rojo) o solo avisos (amarillo)
 
@@ -67,7 +68,7 @@ async function mostrar() {
   const vista = document.getElementById('vista');
   vista.innerHTML = '<div class="cargando">Cargando…</div>';
   try {
-    const mod = await import(`./vistas/${nombre}.js?v=3`);
+    const mod = await import(`./vistas/${nombre}.js?v=4`);
     if (yo !== turno) return;          // el usuario ya se fue a otra pantalla
     await mod.render(vista, ruta(), () => yo !== turno);
     document.title = `${vista.querySelector('h1')?.textContent || 'Admin'} · HEPTA Cloud`;

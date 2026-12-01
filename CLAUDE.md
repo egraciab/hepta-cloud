@@ -121,7 +121,7 @@ CNAME con proxy a nuestro balanceador desde otra cuenta de Cloudflare da error 1
       aviso por correo a los 30, 7 y 1 días y el día (`notify_dominios_email`, si no `notify_leads_email`).
       Faltan facturación y suscripción desde el ERP, dominio gestionado, el ERP del grupo en Estado y pasar las pantallas que hoy enlazan al Admin actual (planes,
       contenido, legales, configuración, credenciales, usuarios, baja de instancias). Pruebas: `tests/harness_admin_v2.js`
-      (rutas, Postgres efímero), `tests/harness_estado.js` (panel Estado) y `tests/harness_admin_v2_ui.js` (Playwright con API simulada).
+      (rutas, Postgres efímero), `tests/harness_estado.js` (panel Estado), `tests/harness_metricas.js` (métricas del sitio) y `tests/harness_admin_v2_ui.js` (Playwright con API simulada).
 - [ ] Admin, después del lanzamiento: menú plegable en celular, Configuración general en pestañas, buscador y paginado en
       Instancias/Usuarios/Leads, reenviar bienvenida, y quitar `plan` de `PUT /api/admin/instances/:id` (no cambia nada en Odoo).
 
@@ -186,3 +186,11 @@ CNAME con proxy a nuestro balanceador desde otra cuenta de Cloudflare da error 1
   Cloudflare con alcance "todas las zonas de la cuenta": el del perimetral (certbot) con Zone Read + DNS Edit, y el de
   HEPTA Cloud con eso más Zone Settings Edit. La prueba resuelve con DNS públicos: el de la red guarda hasta una hora
   el "no existe" de un nombre recién creado.
+- 2026-11-30 — **Métricas del sitio** (Admin v2 → Métricas del sitio): propias y sin cookies, sin terceros. El sitio carga
+  `/m.js` (`frontend/assets/m.js`), que anota la página vista y los pasos `formulario`, `pedido`, `whatsapp` y `pago` en
+  `POST /api/m` (montado antes del límite general de `/api/`, con límite propio y siempre 204). `services/metricas.js` guarda
+  en `web_hits` (`sql/2026-11-30_metricas_sitio.sql`): sin IP; el visitante es un código que cambia cada día (sal diaria
+  derivada de `JWT_SECRET`), descarta robots, el Admin y el portal, y borra lo de más de 400 días. Respeta Do Not Track y
+  GPC. Política de privacidad 1.1 con el apartado "Estadísticas de visitas, sin cookies"
+  (`sql/2026-11-30_politica_privacidad_1_1.sql`, solo aplica sobre la 1.0 publicada). Para medir campañas: enlaces con
+  `?utm_source=…&utm_campaign=…`. Pruebas: `tests/harness_metricas.js` y la pantalla en `tests/harness_admin_v2_ui.js`.

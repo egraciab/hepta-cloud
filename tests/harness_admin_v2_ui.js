@@ -44,6 +44,15 @@ function api(req, body) {
     { domain: 'vencido.com.py', managed: true, expires_on: '2026-11-20', dias: -8, estado: 'falla', usos: [], cargado: true, notes: null },
     { domain: 'nuevo.com.py', managed: true, expires_on: null, dias: null, estado: 'aviso', usos: ['HEPTA Mail · nuevo.com.py'], cargado: false },
     { domain: 'rygtech.com.py', managed: true, expires_on: '2027-09-25', dias: 301, estado: 'ok', usos: ['HEPTA ERP · Sistema de Rodri'], cargado: true, notes: 'RYG Tech <b>x</b>' }]);
+  if (p.startsWith('/admin/v2/metricas')) {
+    const dias = Number(u.searchParams.get('dias')) || 30;
+    llamadas.push('METRICAS ' + dias);
+    const serie = Array.from({ length: dias }, (_, i) => ({ dia: `2026-11-${String(Math.max(1, 30 - dias + 1 + i)).padStart(2, '0')}`, vistas: 10 + i, visitantes: 5 + i, contactos: i % 3 === 0 ? 1 : 0 }));
+    return ok({ dias, total: { vistas: 120, visitantes: 80 }, previo: { vistas: 100, visitantes: 90 }, serie,
+      paginas: [{ path: '/', n: 90 }, { path: '/terminos', n: 30 }], fuentes: [{ fuente: 'instagram.com', n: 50 }, { fuente: 'directo', n: 40 }, { fuente: '<b>x</b>.com', n: 1 }],
+      campanas: [{ fuente: 'instagram', campana: 'lanzamiento', n: 45 }], dispositivos: [{ device: 'celular', n: 100 }, { device: 'compu', n: 20 }],
+      eventos: { formulario: { n: 12, personas: 10 }, pedido: { n: 4, personas: 4 }, whatsapp: { n: 6, personas: 5 }, pago: { n: 1, personas: 1 } }, leads_web: 3 });
+  }
   if (p.startsWith('/admin/v2/dominios/') && m === 'PUT') { llamadas.push('DOMINIO ' + p + ' ' + JSON.stringify(body)); return ok({}); }
   if (p === '/admin/v2/estado') return ok({ revisado: h(0.01), duracion_ms: 900, estado: 'falla', cuenta: { ok: 3, aviso: 1, falla: 1, sin_dato: 0 }, grupos: [
     { id: 'erp', nombre: 'HEPTA ERP', enlace: '#/servicios/erp', estado: 'falla', chequeos: [{ estado: 'ok', nombre: 'API de alta de tenants', detalle: 'responde · 40 ms' }, { estado: 'ok', nombre: 'API del NGINX perimetral', detalle: 'responde · 30 ms' },
@@ -159,6 +168,19 @@ const server = http.createServer((req, res) => {
     await page.click('#e-re');
     await ver('#/respaldos', '.card.estado-falla');
     check(`[${tag}] #/respaldos lleva al panel Estado`, (await page.textContent('#vista h1')) === 'Estado');
+
+    await ver('#/metricas', '.g-kpi');
+    t = await page.textContent('#vista');
+    check(`[${tag}] métricas: KPIs, delta y conversión`, /Visitas120/.test(t.replace(/\s+/g, '')) && /\+20 %/.test(t) && /11,3 %/.test(t) && /3 llegaron a Leads/.test(t), t.slice(0, 200));
+    check(`[${tag}] métricas: gráfico con 30 barras y puntos de contacto`, (await page.$$('#m-cont svg rect')).length === 30 && (await page.$$('#m-cont svg circle')).length === 10);
+    check(`[${tag}] métricas: listas y texto escapado`, /Portada \(\/\)/.test(t) && /instagram · lanzamiento/.test(t) && /Celular/.test(t) && (await page.$$('#m-cont .row b b')).length === 0 && /<b>x<\/b>\.com/.test(t));
+    check(`[${tag}] métricas: menú marcado`, !!(await page.$('nav a.sel[href="#/metricas"], nav [aria-current][href="#/metricas"]')) || /Métricas del sitio/.test(await page.textContent('nav')));
+    await foto('metricas');
+    await page.click('#m-rango [data-d="7"]');
+    await page.waitForFunction(() => document.querySelectorAll('#m-cont svg rect').length === 7);
+    check(`[${tag}] métricas: cambiar a 7 días pide de nuevo`, llamadas.includes('METRICAS 7') && !!(await page.$('#m-rango [data-d="7"].sel')));
+    await page.click('#m-rango [data-d="30"]');
+    await page.waitForFunction(() => document.querySelectorAll('#m-cont svg rect').length === 30);
 
     await ver('#/clientes', 'tr.clic');
     await foto('clientes');
