@@ -194,3 +194,7 @@ CNAME con proxy a nuestro balanceador desde otra cuenta de Cloudflare da error 1
   GPC. Política de privacidad 1.1 con el apartado "Estadísticas de visitas, sin cookies"
   (`sql/2026-11-30_politica_privacidad_1_1.sql`, solo aplica sobre la 1.0 publicada). Para medir campañas: enlaces con
   `?utm_source=…&utm_campaign=…`. Pruebas: `tests/harness_metricas.js` y la pantalla en `tests/harness_admin_v2_ui.js`.
+- 2026-12-01 — **SEO del sitio** (`backend/routes/seo.routes.js`): `/robots.txt` y `/sitemap.xml` de verdad (antes devolvían la
+  portada), portada con datos estructurados (empresa y planes con precio, leídos de `plans`), 404 real con noindex para lo que
+  no existe (`frontend/public/404.html`; antes la portada con 200), `X-Robots-Tag: noindex` en Admin, portal, `/suspendida` y API,
+  y `/soporte` redirige al portal. Pruebas: `tests/harness_seo.js`.

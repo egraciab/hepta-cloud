@@ -81,6 +81,9 @@ app.get('/api/health', async (req, res) => {
 
 // ── Frontend estático ────────────────────────────────────────
 const FRONTEND = process.env.FRONTEND_PATH || path.join(__dirname, '..', 'frontend');
+// Buscadores: robots.txt, sitemap.xml, portada con datos estructurados y noindex en lo privado (antes de lo estático)
+const seo = require('./routes/seo.routes');
+app.use(seo.router);
 app.use(express.static(path.join(FRONTEND, 'assets')));
 app.use('/assets', express.static(path.join(FRONTEND, 'assets')));
 app.use('/portal', express.static(path.join(FRONTEND, 'public', 'portal')));
@@ -106,9 +109,8 @@ app.get('/portal/*', (req, res) =>
 app.get('/admin/*', (req, res) =>
   res.sendFile(path.join(FRONTEND, 'public', 'admin', 'index.html'),
     err => { if (err) res.status(404).send('Admin próximamente'); }));
-app.get('*', (req, res) =>
-  res.sendFile(path.join(FRONTEND, 'public', 'index.html'),
-    err => { if (err) res.status(404).send('Not found'); }));
+// Lo que no existe: 404 de verdad (antes devolvía la portada con 200 y Google lo tomaba como duplicado)
+app.get('*', seo.noEncontrada);
 
 // Altas de HEPTA Drive que quedaron abiertas si el backend se reinició: se retoman solas
 require('./services/drive').reanudar().catch(() => {});
