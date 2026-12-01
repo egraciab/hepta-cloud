@@ -6,6 +6,13 @@
   var n = navigator;
   if (n.doNotTrack === '1' || window.doNotTrack === '1' || n.globalPrivacyControl === true) return;
 
+  // Los navegadores del equipo no se cuentan: una vez que alguien entró al Admin en este navegador, queda marcado
+  // (la marca sigue aunque cierre la sesión). Para volver a contarlo: localStorage.removeItem('hc_no_medir').
+  try {
+    if (localStorage.getItem('hc_admin_token')) localStorage.setItem('hc_no_medir', '1');
+    if (localStorage.getItem('hc_no_medir') === '1') { window.hcEvento = function () {}; return; }
+  } catch (e) { /* sin almacenamiento: se mide normal */ }
+
   function enviar(datos) {
     var cuerpo = JSON.stringify(datos);
     try {

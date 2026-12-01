@@ -80,7 +80,7 @@ async function resumen(dias = 30) {
   const rango = `(date_trunc('day', now() AT TIME ZONE ${TZ}) - make_interval(days => $1::int - 1)) AT TIME ZONE ${TZ}`;
   const previo = `(date_trunc('day', now() AT TIME ZONE ${TZ}) - make_interval(days => 2 * $1::int - 1)) AT TIME ZONE ${TZ}`;
   const q = (sql) => pool.query(sql, [dias]).then(r => r.rows);
-  const [tot, prev, serie, paginas, fuentes, campanas, disp, eventos, leads] = await Promise.all([
+  const [tot, prev, serie, paginas, fuentes, campanas, disp, eventos, leads, inicio] = await Promise.all([
     q(`SELECT count(*) FILTER (WHERE kind='vista')::int AS vistas,
               (SELECT count(*)::int FROM (SELECT DISTINCT visitante, (at AT TIME ZONE ${TZ})::date FROM web_hits WHERE kind='vista' AND at >= ${rango}) x) AS visitantes
          FROM web_hits WHERE at >= ${rango}`),
@@ -98,10 +98,13 @@ async function resumen(dias = 30) {
         WHERE kind='vista' AND utm_source IS NOT NULL AND at >= ${rango} GROUP BY 1, 2 ORDER BY n DESC LIMIT 8`),
     q(`SELECT device, count(*)::int AS n FROM web_hits WHERE kind='vista' AND at >= ${rango} GROUP BY device ORDER BY n DESC`),
     q(`SELECT evento, count(*)::int AS n, count(DISTINCT visitante)::int AS personas FROM web_hits WHERE kind='evento' AND at >= ${rango} GROUP BY evento`),
-    q(`SELECT count(*)::int AS n FROM leads WHERE source = 'website' AND created_at >= ${rango}`).catch(() => [{ n: null }]),
+    // Leads del sitio solo desde que se mide: si no, el número no se puede comparar con los pedidos contados
+    q(`SELECT count(*)::int AS n FROM leads WHERE source = 'website'
+        AND created_at >= GREATEST(${rango}, (SELECT COALESCE(min(at), now()) FROM web_hits))`).catch(() => [{ n: null }]),
+    q(`SELECT to_char(min(at) AT TIME ZONE ${TZ}, 'YYYY-MM-DD') AS desde FROM web_hits WHERE $1::int > 0`),
   ]);
   const ev = Object.fromEntries(eventos.map(e => [e.evento, e]));
-  return { dias, total: tot[0], previo: prev[0], serie, paginas, fuentes, campanas, dispositivos: disp, eventos: ev, leads_web: leads[0].n };
+  return { dias, total: tot[0], previo: prev[0], serie, paginas, fuentes, campanas, dispositivos: disp, eventos: ev, leads_web: leads[0].n, desde: inicio[0].desde };
 }
 
 async function purgar() {
