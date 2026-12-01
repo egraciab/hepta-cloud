@@ -861,6 +861,7 @@ let MODO = 'consulta', PLAN_ELEGIDO = null;
 const $m = (id) => document.getElementById(id);
 
 function openModal(slug, adicional) {
+  if (window.hcEvento) hcEvento('formulario', adicional ? 'adicional:' + adicional : (slug || 'consulta'));
   const plan = slug ? PLANES.find(p => p.slug === slug) : null;
   PLAN_ELEGIDO = plan || null;
   MODO = plan && Number(plan.price) > 0 ? 'contratar' : 'consulta';
@@ -944,6 +945,7 @@ async function submitForm(e) {
     });
     const data = await res.json().catch(() => ({ success: false, error: res.status === 429 ? 'Recibimos varios pedidos seguidos desde tu conexión. Probá de nuevo en un rato o escribinos por WhatsApp.' : 'Error al enviar. Intentá de nuevo.' }));
     if (!data.success) throw new Error(data.error || 'Error desconocido');
+    if (window.hcEvento) hcEvento('pedido', MODO);
     // Antes de limpiar el formulario: el mensaje para acelerar por WhatsApp
     const elegidos = adicElegidos().map(a => a.nombre);
     const planTxt = contratar ? PLAN_ELEGIDO.name : (PLANES.find(p => p.slug === $m('f-plan').value) || {}).name;
@@ -1061,5 +1063,6 @@ loadAll();
 initHeroVideo();
 initPanel();
 </script>
+<script src="/m.js" defer></script>
 </body>
 </html>

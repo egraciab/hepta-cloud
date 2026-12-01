@@ -31,6 +31,9 @@ app.use('/api/public/mail-branding', require('./routes/public_mail.routes'));  /
 app.use('/api/admin/mail',  require('./routes/admin_mail.routes'));
 app.use('/api/portal/mail', require('./routes/portal_mail.routes'));
 
+// Métricas del sitio: antes del límite general (tiene el suyo) y con su propio lector de JSON
+app.use('/api/m', require('./routes/metricas.routes'));
+
 app.use('/api/', rateLimit({
   windowMs: 15 * 60 * 1000, max: 200,
   standardHeaders: true, legacyHeaders: false,
@@ -112,6 +115,8 @@ require('./services/drive').reanudar().catch(() => {});
 
 // Avisos de vencimiento de dominios gestionados (30, 7 y 1 días, y el día): al minuto de arrancar y cada 6 h
 require('./services/dominios').programarAvisos();
+// Métricas del sitio: borra lo de más de 13 meses una vez por día
+require('./services/metricas').programarPurga();
 
 app.listen(PORT, () => {
   console.log(`[Hepta Cloud] Servidor corriendo en puerto ${PORT}`);

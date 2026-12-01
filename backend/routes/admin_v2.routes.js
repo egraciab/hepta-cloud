@@ -12,6 +12,7 @@
 //    GET /api/admin/v2/buscar?q=       → búsqueda global (Ctrl K)
 //    GET /api/admin/v2/estado          → estado de ERP, Mail, Drive, respaldos y vista de afuera (?fresco=1)
 //    GET /api/admin/v2/dominios        → dominios gestionados con su vencimiento (y los que están en uso sin cargar)
+//    GET /api/admin/v2/metricas?dias=  → visitas y conversiones del sitio (1, 7, 30 o 90 días)
 //    PUT /api/admin/v2/dominios/:d     → carga o cambia el vencimiento de un dominio · DELETE lo quita de la lista
 //
 //  Cada bloque se consulta por separado: si una tabla falla, el resto llega igual y el error va en
@@ -21,6 +22,7 @@ const router = require('express').Router();
 const pool   = require('../config/db');
 const estado = require('../services/estado');
 const dominios = require('../services/dominios');
+const metricas = require('../services/metricas');
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -40,6 +42,15 @@ const uno   = async (sql, params) => (await pool.query(sql, params)).rows[0] || 
 router.get('/v2/estado', async (req, res) => {
   try { res.json({ success: true, data: await estado.estado({ fresco: req.query.fresco === '1' }) }); }
   catch (err) { console.error('[admin/v2 estado]', err.message); res.status(500).json({ success: false, error: 'No se pudo revisar el estado' }); }
+});
+
+// ── Métricas del sitio ───────────────────────────────────────
+router.get('/v2/metricas', async (req, res) => {
+  try { res.json({ success: true, data: await metricas.resumen(req.query.dias) }); }
+  catch (err) {
+    if (/web_hits/.test(err.message)) return res.json({ success: false, error: 'Falta aplicar la migración sql/2026-11-30_metricas_sitio.sql', code: 'NO_TABLE' });
+    console.error('[admin/v2 metricas]', err.message); res.status(500).json({ success: false, error: 'No se pudieron leer las métricas' });
+  }
 });
 
 // ── Dominios gestionados (vencimiento en NIC.PY) ─────────────
