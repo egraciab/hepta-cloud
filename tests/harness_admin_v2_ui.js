@@ -51,7 +51,7 @@ function api(req, body) {
     return ok({ dias, total: { vistas: 120, visitantes: 80 }, previo: { vistas: 100, visitantes: 90 }, serie,
       paginas: [{ path: '/', n: 90 }, { path: '/terminos', n: 30 }], fuentes: [{ fuente: 'instagram.com', n: 50 }, { fuente: 'directo', n: 40 }, { fuente: '<b>x</b>.com', n: 1 }],
       campanas: [{ fuente: 'instagram', campana: 'lanzamiento', n: 45 }], dispositivos: [{ device: 'celular', n: 100 }, { device: 'compu', n: 20 }],
-      eventos: { formulario: { n: 12, personas: 10 }, pedido: { n: 4, personas: 4 }, whatsapp: { n: 6, personas: 5 }, pago: { n: 1, personas: 1 } }, leads_web: 3 });
+      eventos: { formulario: { n: 12, personas: 10 }, pedido: { n: 4, personas: 4 }, whatsapp: { n: 6, personas: 5 }, pago: { n: 1, personas: 1 } }, leads_web: 3, desde: '2026-11-30' });
   }
   if (p.startsWith('/admin/v2/dominios/') && m === 'PUT') { llamadas.push('DOMINIO ' + p + ' ' + JSON.stringify(body)); return ok({}); }
   if (p === '/admin/v2/estado') return ok({ revisado: h(0.01), duracion_ms: 900, estado: 'falla', cuenta: { ok: 3, aviso: 1, falla: 1, sin_dato: 0 }, grupos: [
@@ -171,7 +171,7 @@ const server = http.createServer((req, res) => {
 
     await ver('#/metricas', '.g-kpi');
     t = await page.textContent('#vista');
-    check(`[${tag}] métricas: KPIs, delta y conversión`, /Visitas120/.test(t.replace(/\s+/g, '')) && /\+20 %/.test(t) && /11,3 %/.test(t) && /3 llegaron a Leads/.test(t), t.slice(0, 200));
+    check(`[${tag}] métricas: KPIs, delta y conversión`, /Visitas120/.test(t.replace(/\s+/g, '')) && /\+20 %/.test(t) && /11,3 %/.test(t) && /3 llegaron a Leads/.test(t) && /Se mide desde el 30\/11\/2026/.test(t), t.slice(0, 200));
     check(`[${tag}] métricas: gráfico con 30 barras y puntos de contacto`, (await page.$$('#m-cont svg rect')).length === 30 && (await page.$$('#m-cont svg circle')).length === 10);
     check(`[${tag}] métricas: listas y texto escapado`, /Portada \(\/\)/.test(t) && /instagram · lanzamiento/.test(t) && /Celular/.test(t) && (await page.$$('#m-cont .row b b')).length === 0 && /<b>x<\/b>\.com/.test(t));
     check(`[${tag}] métricas: menú marcado`, !!(await page.$('nav a.sel[href="#/metricas"], nav [aria-current][href="#/metricas"]')) || /Métricas del sitio/.test(await page.textContent('nav')));

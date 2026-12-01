@@ -25,6 +25,7 @@ const UA_PC = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHT
     CREATE TABLE leads (id serial PRIMARY KEY, source text, created_at timestamptz DEFAULT now());`);
   await q(require('fs').readFileSync(path.join(ROOT, 'sql/2026-11-30_metricas_sitio.sql'), 'utf8'));
   const ADM = (await q("INSERT INTO users (email, role) VALUES ('steve@hepta.com.py','godmode') RETURNING id")).rows[0].id;
+  await q("INSERT INTO leads (source, created_at) VALUES ('website', now() - interval '20 days')");
   await q("INSERT INTO leads (source) VALUES ('website'), ('website'), ('whatsapp')");
 
   const m = require(path.join(ROOT, 'backend/services/metricas'));
@@ -88,7 +89,7 @@ const UA_PC = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHT
   const d = r.body.data;
   check('resumen 7 días: vistas y visitantes', r.status === 200 && d.total.vistas === 4 && d.total.visitantes === 3, JSON.stringify(d && d.total));
   check('resumen: eventos con personas', d.eventos.pedido.n === 1 && d.eventos.whatsapp.n === 1 && d.eventos.formulario.n === 1);
-  check('resumen: leads del sitio', d.leads_web === 2);
+  check('resumen: leads del sitio solo desde que se mide', d.leads_web === 2 && d.desde && /^\d{4}-\d{2}-\d{2}$/.test(d.desde), String(d.leads_web) + ' ' + d.desde);
   check('resumen: serie de 7 días con hoy al final', d.serie.length === 7 && d.serie[6].vistas === 4 && d.serie[6].contactos === 2, JSON.stringify(d.serie[6]));
   check('resumen: fuentes con instagram y google; páginas con la portada primero', d.fuentes.some(f => f.fuente === 'l.instagram.com') && d.fuentes.some(f => f.fuente === 'google.com') && d.paginas[0].path === '/');
   check('resumen: campaña de instagram', d.campanas[0].fuente === 'instagram' && d.campanas[0].campana === 'lanzamiento');

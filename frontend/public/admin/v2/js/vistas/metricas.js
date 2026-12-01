@@ -54,7 +54,7 @@ function lista(titulo, filas, vacio) {
 export async function render(v, rt, salio) {
   let dias = 30;
   try { dias = Number(localStorage.getItem('hc_metricas_dias')) || 30; } catch (e) { /* sin almacenamiento */ }
-  v.innerHTML = html`<div class="cab"><div><h1>Métricas del sitio</h1><p>Visitas a cloud.hepta.com.py y cuántas terminan en un pedido o en WhatsApp. Propias y sin cookies.</p></div>
+  v.innerHTML = html`<div class="cab"><div><h1>Métricas del sitio</h1><p>Visitas a cloud.hepta.com.py y cuántas terminan en un pedido o en WhatsApp. Propias y sin cookies; no cuentan los navegadores donde se entró al Admin.<span id="m-desde"></span></p></div>
     <div class="btns" id="m-rango">${RANGOS.map(([d, t]) => html`<button class="btn sm" type="button" data-d="${d}">${t}</button>`)}</div></div>
     <div id="m-cont"><div class="cargando">Cargando…</div></div>`.s;
 
@@ -65,6 +65,8 @@ export async function render(v, rt, salio) {
     if (salio()) return;
     if (!r.success) { cont.innerHTML = html`<div class="aviso bad">${r.error || 'No se pudieron leer las métricas'}</div>`.s; return; }
     const d = r.data, e = d.eventos || {};
+    const desde = v.querySelector('#m-desde');
+    if (desde) desde.textContent = d.desde ? ` Se mide desde el ${d.desde.split('-').reverse().join('/')}.` : '';
     const pedidos = e.pedido ? e.pedido.n : 0, wapp = e.whatsapp ? e.whatsapp.n : 0, forms = e.formulario ? e.formulario.n : 0;
     const contactan = (e.pedido ? e.pedido.personas : 0) + (e.whatsapp ? e.whatsapp.personas : 0);
     cont.innerHTML = html`
@@ -72,7 +74,7 @@ export async function render(v, rt, salio) {
         <div class="card kpi"><div class="l">Visitas</div><div class="v">${n(d.total.vistas)}</div><div class="s">páginas vistas${delta(d.total.vistas, d.previo.vistas)}</div></div>
         <div class="card kpi"><div class="l">Visitantes</div><div class="v">${n(d.total.visitantes)}</div><div class="s">únicos por día${delta(d.total.visitantes, d.previo.visitantes)}</div></div>
         <div class="card kpi"><div class="l">Abrieron el formulario</div><div class="v">${n(forms)}</div><div class="s">demo, consulta o contratar</div></div>
-        <div class="card kpi"><div class="l">Pedidos enviados</div><div class="v">${n(pedidos)}</div><div class="s">${d.leads_web != null ? `${n(d.leads_web)} llegaron a Leads` : 'del formulario'}</div></div>
+        <div class="card kpi"><div class="l">Pedidos enviados</div><div class="v">${n(pedidos)}</div><div class="s">${d.leads_web != null ? `${n(d.leads_web)} ${d.leads_web === 1 ? 'llegó' : 'llegaron'} a Leads` : 'del formulario'}</div></div>
         <div class="card kpi"><div class="l">Tocaron WhatsApp</div><div class="v">${n(wapp)}</div><div class="s">${e.pago ? `${n(e.pago.n)} ${e.pago.n === 1 ? 'fue' : 'fueron'} al pago` : 'botones del sitio'}</div></div>
         <div class="card kpi"><div class="l">Conversión</div><div class="v">${pct(contactan, d.total.visitantes)}</div><div class="s">visitantes que pidieron o escribieron</div></div>
       </section>
