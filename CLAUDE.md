@@ -102,14 +102,6 @@ CNAME con proxy a nuestro balanceador desde otra cuenta de Cloudflare da error 1
 
 ## Pendientes
 
-- [ ] **URGENTE (pedido de Steve, 2026-12-04) — Páginas de rubro en el sitio** (`/rubros` y `/rubros/<slug>`: boutiques,
-      peluquerias-y-spa, gastronomia, profesionales). Fuente: `paginas-rubro-heptacloud.zip` en `/home/hepta/claude/` (maquetas
-      autocontenidas + `build.js`); detalle en el doc del Project `claude/prompt-sesion-gastronomia-y-paginas-rubro.md`, Parte C.
-      Integrar con el header y el pie del sitio, Exo 2 local (`frontend/assets/fonts/`, sin Google Fonts) y logos reales (sin
-      base64), WhatsApp 595985605737 con el texto de cada rubro, meta y Open Graph, "Rubros" en menú y pie, sitemap
-      (`seo.routes.js`), sin scroll horizontal a 360 px. Precios aprobados el 3-dic. **Gastronomía en borrador** (fuera del menú
-      y del sitemap, visible solo con sesión de Admin) hasta probar la pantalla de cocina. No hay entorno de prueba: publicar
-      primero como borrador y abrir cuando Steve lo vea. CDM n115.
 - [ ] TLS entre HEPTA Cloud y las dos APIs del puerto 8888: la contraseña inicial del cliente viaja sin cifrar
       dentro de la red interna. (El filtro por IP ya está: `ALLOWED_IPS` en el `.env` de cada API.)
 - [ ] RetoPA: la ficha del cliente se crea solo con un botón del Admin; enganchar al alta si se ofrece en el plan.
@@ -206,3 +198,13 @@ CNAME con proxy a nuestro balanceador desde otra cuenta de Cloudflare da error 1
   portada), portada con datos estructurados (empresa y planes con precio, leídos de `plans`), 404 real con noindex para lo que
   no existe (`frontend/public/404.html`; antes la portada con 200), `X-Robots-Tag: noindex` en Admin, portal, `/suspendida` y API,
   y `/soporte` redirige al portal. Pruebas: `tests/harness_seo.js`.
+- 2026-12-04 — **Páginas de rubro** (`/rubros`, `/rubros/boutiques`, `/rubros/peluquerias-y-spa`, `/rubros/gastronomia`,
+  `/rubros/profesionales`; pedido urgente de Steve, CDM n115): las maquetas aprobadas el 3-dic, generadas por
+  `tools/rubros/build.js` (React + react-icons solo al generar: `cd tools/rubros && npm install && node build.js`) como HTML
+  estático en `frontend/public/rubros/`, con Exo 2 y logos del propio sitio (`frontend/assets/rubros/`, sin Google Fonts ni
+  base64), canonical, Open Graph con captura por rubro (`og-*.jpg`), métricas (`/m.js`) y WhatsApp 595985605737 con el texto de
+  cada página. Las sirve `backend/routes/rubros.routes.js`. **Borradores:** `site_config.rubros_borrador` (lista separada por
+  comas; si no existe, `gastronomia`) los saca del índice, el pie y el sitemap, y su página es 404 noindex salvo con sesión de
+  Admin (la muestra con una franja "BORRADOR"; `GET /api/admin/rubros/borrador/:slug`). Publicar = sacarlo de la lista, sin
+  deploy (30 s). "Rubros" en el menú y el pie de la portada; en el sitemap van los publicados. Sin scroll horizontal a 360 px.
+  `sql/2026-12-04_rubros_borrador.sql`. Pruebas: `tests/harness_rubros.js` (18) y `tests/harness_seo.js` (14).
