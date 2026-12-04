@@ -102,6 +102,14 @@ CNAME con proxy a nuestro balanceador desde otra cuenta de Cloudflare da error 1
 
 ## Pendientes
 
+- [ ] **URGENTE (pedido de Steve, 2026-12-04) — Páginas de rubro en el sitio** (`/rubros` y `/rubros/<slug>`: boutiques,
+      peluquerias-y-spa, gastronomia, profesionales). Fuente: `paginas-rubro-heptacloud.zip` en `/home/hepta/claude/` (maquetas
+      autocontenidas + `build.js`); detalle en el doc del Project `claude/prompt-sesion-gastronomia-y-paginas-rubro.md`, Parte C.
+      Integrar con el header y el pie del sitio, Exo 2 local (`frontend/assets/fonts/`, sin Google Fonts) y logos reales (sin
+      base64), WhatsApp 595985605737 con el texto de cada rubro, meta y Open Graph, "Rubros" en menú y pie, sitemap
+      (`seo.routes.js`), sin scroll horizontal a 360 px. Precios aprobados el 3-dic. **Gastronomía en borrador** (fuera del menú
+      y del sitemap, visible solo con sesión de Admin) hasta probar la pantalla de cocina. No hay entorno de prueba: publicar
+      primero como borrador y abrir cuando Steve lo vea. CDM n115.
 - [ ] TLS entre HEPTA Cloud y las dos APIs del puerto 8888: la contraseña inicial del cliente viaja sin cifrar
       dentro de la red interna. (El filtro por IP ya está: `ALLOWED_IPS` en el `.env` de cada API.)
 - [ ] RetoPA: la ficha del cliente se crea solo con un botón del Admin; enganchar al alta si se ofrece en el plan.
