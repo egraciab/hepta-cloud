@@ -142,7 +142,10 @@ async function applyDnsPlan(plan, { onlyRequired = false, dryRun = false } = {})
         actual: match ? valor(match) : null,
         igual: Boolean(match && sinComillas(match.content) === sinComillas(payload.content)),
         otros_mx: payload.type === 'MX' ? mismoNombre.filter((e) => e.type === 'MX' && e !== match).map(valor) : [],
-        choca: mismoNombre.filter((e) => e.type !== payload.type && (payload.type === 'CNAME' || e.type === 'CNAME')).map((e) => e.type),
+        // En la raíz del dominio Cloudflare "aplana" el CNAME (el del sitio, a lb.hepta.com.py) y deja convivir MX y TXT:
+        // ahí no es choque (RYG Tech y elenaprono lo tienen así). En un subdominio sí.
+        choca: payload.name === plan.domain ? []
+          : mismoNombre.filter((e) => e.type !== payload.type && (payload.type === 'CNAME' || e.type === 'CNAME')).map((e) => e.type),
       });
       continue;
     }
