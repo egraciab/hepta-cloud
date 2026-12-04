@@ -247,7 +247,7 @@ const FAQ_COMUN = [
 const HEADER = (r) => `
 <header class="top"><div class="wrap top-in">
   <a href="/" class="brand"><img src="${LOGO}" alt="HEPTA Cloud"></a>
-  <nav><a href="/#planes">Planes</a><a href="/rubros" class="cur">Rubros</a><a href="#contacto">Contacto</a></nav>
+  <nav><a href="${r ? '#planes' : '/#planes'}">Planes</a><a href="/rubros" class="cur">Rubros</a><a href="#contacto">Contacto</a></nav>
   <a class="btn sm" href="${WA(`Hola, quiero ver la demo de Hepta Cloud${r ? ' para ' + r.menu.toLowerCase() : ''}`)}">Pedí tu demo</a>
 </div></header>`;
 
