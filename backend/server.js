@@ -44,6 +44,9 @@ app.use(express.urlencoded({ extended: true }));
 app.set('trust proxy', 1);
 
 // ── API ──────────────────────────────────────────────────────
+// Páginas de rubro (/rubros, /rubros/<slug>) y su vista de borrador para el Admin
+const rubros = require('./routes/rubros.routes');
+app.use(rubros.router);
 app.use('/api/auth',   authRoutes);
 app.use('/api/portal', portalRoutes);
 app.use('/api/leads',  leadsRoutes);

@@ -41,7 +41,7 @@ const check = (n, c, x = '') => { (c ? pass++ : fail++); console.log((c ? 'PASS 
   let r = await pedir('/robots.txt');
   check('robots.txt: texto con Sitemap y sin /api', r.status === 200 && /text\/plain/.test(r.h['content-type']) && /Sitemap: https:\/\/cloud.hepta.com.py\/sitemap.xml/.test(r.body) && /Disallow: \/api\//.test(r.body));
   r = await pedir('/sitemap.xml');
-  check('sitemap.xml: XML con portada, términos y privacidad', r.status === 200 && /xml/.test(r.h['content-type']) && (r.body.match(/<url>/g) || []).length === 3);
+  check('sitemap.xml: portada, términos, privacidad y los rubros publicados (sin el borrador)', r.status === 200 && /xml/.test(r.h['content-type']) && (r.body.match(/<url>/g) || []).length === 7 && /\/rubros\/boutiques</.test(r.body) && !/gastronomia/.test(r.body));
   check('sitemap.xml: fechas de la base', /<loc>https:\/\/cloud.hepta.com.py\/<\/loc><lastmod>2026-11-20</.test(r.body) && /terminos<\/loc><lastmod>2026-11-29/.test(r.body), r.body.slice(0, 300));
 
   r = await pedir('/');

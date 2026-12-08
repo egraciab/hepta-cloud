@@ -32,6 +32,13 @@ router.get('/robots.txt', (req, res) => {
 });
 
 // ── sitemap.xml ──
+// El índice de rubros (null) y cada rubro publicado; la fecha es la del último build de las páginas
+async function rubrosPublicados() {
+  try { return [null, ...(await require('./rubros.routes').publicados())]; } catch (e) { return []; }
+}
+function rubrosFecha() {
+  try { return fs.statSync(path.join(FRONTEND, 'public', 'rubros', 'rubros.json')).mtime; } catch (e) { return null; }
+}
 const dia = (d) => (d ? new Date(d) : new Date()).toISOString().slice(0, 10);
 router.get('/sitemap.xml', async (req, res) => {
   let legales = {}, planes = null;
@@ -42,6 +49,8 @@ router.get('/sitemap.xml', async (req, res) => {
   } catch (e) { /* sin base: igual sale el mapa, con la fecha de hoy */ }
   const urls = [
     { loc: SITIO + '/', lastmod: dia(planes), prioridad: '1.0' },
+    // Páginas de rubro publicadas (las de borrador no; ver rubros.routes.js)
+    ...(await rubrosPublicados()).map((r, i) => ({ loc: SITIO + '/rubros' + (r ? '/' + r.slug : ''), lastmod: dia(rubrosFecha()), prioridad: r ? '0.8' : '0.9' })),
     { loc: SITIO + '/terminos', lastmod: dia(legales.terminos), prioridad: '0.3' },
     { loc: SITIO + '/privacidad', lastmod: dia(legales.privacidad), prioridad: '0.3' },
   ];

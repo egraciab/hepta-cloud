@@ -1,0 +1,22 @@
+[
+  {
+    "slug": "boutiques",
+    "nombre": "Boutiques",
+    "demo": "Aurora Boutique"
+  },
+  {
+    "slug": "peluquerias-y-spa",
+    "nombre": "Peluquerías y spa",
+    "demo": "Brisa Estética & Spa"
+  },
+  {
+    "slug": "gastronomia",
+    "nombre": "Gastronomía",
+    "demo": "Mburucuyá Bistró"
+  },
+  {
+    "slug": "profesionales",
+    "nombre": "Profesionales y estudios",
+    "demo": "Estudio Ruiz & Asociados"
+  }
+]

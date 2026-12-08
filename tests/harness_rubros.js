@@ -1,0 +1,100 @@
+// PÁGINAS DE RUBRO — backend/routes/rubros.routes.js + frontend/public/rubros (2026-12-04), contra un Postgres efímero.
+// Prueba: /rubros y cada rubro publicado (200, canonical, OG, fuente propia, sin Google Fonts ni base64, WhatsApp con texto);
+// el rubro en borrador (gastronomía por defecto) no aparece en el índice ni en el pie y su página es 404 noindex con el
+// cargador; el Admin lo ve por /api/admin/rubros/borrador/<slug> (sin sesión, 401; con rol cliente, 403); publicarlo es
+// cambiar site_config.rubros_borrador; slugs inventados, 404.
+// Uso: NODE_PATH=backend/node_modules node tests/harness_rubros.js   (Postgres en /tmp/pgadm:5499, base y rol "hc";
+//      PGHOST cambia el socket)
+const path = require('path');
+const http = require('http');
+const ROOT = path.resolve(__dirname, '..');
+process.env.DB_HOST = process.env.PGHOST || '/tmp/pgadm'; process.env.DB_PORT = process.env.PGPORT || '5499';
+process.env.DB_NAME = 'hc'; process.env.DB_USER = 'hc'; process.env.DB_PASSWORD = '';
+process.env.FRONTEND_PATH = path.join(ROOT, 'frontend');
+process.env.JWT_SECRET = 'harness-rubros-secret';
+
+let pass = 0, fail = 0;
+const check = (n, c, x = '') => { (c ? pass++ : fail++); console.log((c ? 'PASS ' : 'FAIL ') + n + (x && !c ? '  ' + x : '')); };
+
+(async () => {
+  const { Pool } = require('pg');
+  const pool = new Pool({ host: process.env.DB_HOST, port: process.env.DB_PORT, database: 'hc', user: 'hc' });
+  await pool.query(`DROP TABLE IF EXISTS site_config, token_blacklist CASCADE;
+    CREATE TABLE site_config (key text PRIMARY KEY, value text);
+    CREATE TABLE token_blacklist (jti text);`);
+
+  const express = require('express');
+  const jwt = require('jsonwebtoken');
+  const rubros = require(path.join(ROOT, 'backend/routes/rubros.routes'));
+  const seo = require(path.join(ROOT, 'backend/routes/seo.routes'));
+  const app = express();
+  app.use(rubros.router);
+  app.use(seo.router);
+  app.get('*', seo.noEncontrada);
+  const server = await new Promise(r => { const s = app.listen(0, '127.0.0.1', () => r(s)); });
+  const pedir = (p, h = {}) => new Promise((resolve, reject) => http.get({ host: '127.0.0.1', port: server.address().port, path: p, headers: h }, res => {
+    let d = ''; res.on('data', c => d += c); res.on('end', () => resolve({ status: res.statusCode, h: res.headers, body: d }));
+  }).on('error', reject));
+  const espera = () => new Promise(r => setTimeout(r, 31 * 1000));   // caché de 30 s de rubros_borrador
+
+  // ── Índice ──
+  let r = await pedir('/rubros');
+  check('/rubros: 200 con título y canonical', r.status === 200 && /<title>Hepta Cloud para tu rubro/.test(r.body) && /rel="canonical" href="https:\/\/cloud.hepta.com.py\/rubros"/.test(r.body));
+  check('/rubros: tarjetas de los publicados, sin gastronomía (borrador por defecto)', /href="\/rubros\/boutiques"/.test(r.body) && /href="\/rubros\/profesionales"/.test(r.body)
+    && /href="\/rubros\/peluquerias-y-spa"/.test(r.body) && !/rubros\/gastronomia/.test(r.body) && !/Mburucuy/.test(r.body));
+  check('/rubros: sin marcas <!--r:--> en el HTML que sale', !/<!--\/?r:/.test(r.body));
+
+  // ── Cada rubro publicado ──
+  for (const slug of ['boutiques', 'peluquerias-y-spa', 'profesionales']) {
+    r = await pedir('/rubros/' + slug);
+    const ok = r.status === 200 && !r.h['x-robots-tag']
+      && new RegExp(`rel="canonical" href="https://cloud.hepta.com.py/rubros/${slug}"`).test(r.body)
+      && new RegExp(`og:image" content="https://cloud.hepta.com.py/assets/rubros/og-${slug}.jpg"`).test(r.body)
+      && /\/assets\/fonts\/exo2.css/.test(r.body) && !/googleapis|data:image/.test(r.body)
+      && /https:\/\/wa.me\/595985605737\?text=Hola%2C%20quiero%20ver%20la%20demo/.test(r.body)
+      && /<script src="\/m.js" defer>/.test(r.body) && !/rubros\/gastronomia/.test(r.body);
+    check(`/rubros/${slug}: 200 indexable, canonical, OG, fuente propia, WhatsApp, métricas, pie sin el borrador`, ok);
+  }
+  r = await pedir('/rubros/boutiques.html');
+  check('/rubros/boutiques.html también anda', r.status === 200);
+
+  // ── Borrador ──
+  r = await pedir('/rubros/gastronomia');
+  check('gastronomía en borrador: 404 noindex con el cargador, sin el contenido', r.status === 404 && /noindex/.test(r.h['x-robots-tag'] || '')
+    && /hc_admin_token/.test(r.body) && !/Mburucuy/.test(r.body));
+  r = await pedir('/api/admin/rubros/borrador/gastronomia');
+  check('borrador sin sesión: 401', r.status === 401);
+  const cliente = jwt.sign({ id: 7, role: 'client' }, process.env.JWT_SECRET);
+  r = await pedir('/api/admin/rubros/borrador/gastronomia', { Authorization: 'Bearer ' + cliente });
+  check('borrador con sesión de cliente: 403', r.status === 403);
+  const admin = jwt.sign({ id: 1, role: 'admin' }, process.env.JWT_SECRET);
+  r = await pedir('/api/admin/rubros/borrador/gastronomia', { Authorization: 'Bearer ' + admin });
+  let d = {}; try { d = JSON.parse(r.body); } catch (e) {}
+  check('borrador con sesión de Admin: la página completa', r.status === 200 && d.success && /Mburucuyá Bistró/.test(d.data.html) && /Pantalla de cocina/.test(d.data.html));
+  r = await pedir('/api/admin/rubros/borrador/no-existe', { Authorization: 'Bearer ' + admin });
+  check('borrador de un rubro inventado: 404', r.status === 404);
+
+  // ── Inventados ──
+  r = await pedir('/rubros/no-existe');
+  check('/rubros/no-existe: 404 noindex', r.status === 404 && /noindex/.test(r.h['x-robots-tag'] || ''));
+  r = await pedir('/rubros/..%2F..%2Fbackend%2Fserver.js');
+  check('/rubros con ../: 404', r.status === 404);
+
+  // ── Publicar gastronomía y poner boutiques en borrador (sin deploy) ──
+  await pool.query(`INSERT INTO site_config VALUES ('rubros_borrador', 'boutiques') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`);
+  await espera();
+  r = await pedir('/rubros/gastronomia');
+  check('gastronomía publicada: 200 indexable', r.status === 200 && !r.h['x-robots-tag'] && /Mburucuy/.test(r.body));
+  r = await pedir('/rubros');
+  check('/rubros: ahora con gastronomía y sin boutiques', /rubros\/gastronomia/.test(r.body) && !/rubros\/boutiques/.test(r.body));
+  r = await pedir('/sitemap.xml');
+  check('sitemap: sigue a rubros_borrador', /rubros\/gastronomia</.test(r.body) && !/rubros\/boutiques</.test(r.body) && /<loc>https:\/\/cloud.hepta.com.py\/rubros<\/loc>/.test(r.body));
+  await pool.query(`UPDATE site_config SET value = '' WHERE key = 'rubros_borrador'`);
+  await espera();
+  r = await pedir('/rubros');
+  check('rubros_borrador vacío: los cuatro publicados', ['boutiques', 'peluquerias-y-spa', 'gastronomia', 'profesionales'].every(s => r.body.includes('/rubros/' + s)));
+
+  server.close(); await pool.end();
+  console.log(`\n${pass} PASS · ${fail} FAIL`);
+  process.exit(fail ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });
