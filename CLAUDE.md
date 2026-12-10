@@ -127,14 +127,6 @@ CNAME con proxy a nuestro balanceador desde otra cuenta de Cloudflare da error 1
 
 ## Hecho
 
-- 2026-12-10 — **Rubro Tiendas y demos en vivo** (pedido de Steve): página nueva `/rubros/tiendas` ("Tiendas y comercios",
-  primera del índice) con planes **Tiendas Esencial 329.000 / Completo 499.000** sobre Crecimiento (tienda online, caja,
-  inventario y factura electrónica también en la web, `hepta_tienda_sifen`), demo HEPTA Store. Las páginas con demo
-  publicada llevan **botón a la demo en vivo** (pestaña nueva) en la portada de la página y en "La demo", y la demo
-  guiada pasa a WhatsApp: Tiendas → `store.hepta.com.py/shop`, Boutiques → `boutique.erp.hepta.com.py/shop`, Peluquerías y
-  spa → `spademo.erp.hepta.com.py/citas` (campo `vivo` en `tools/rubros/build.js`; también en `rubros.json`). Acceso con
-  usuario de solo lectura, más adelante. OG nuevas de tiendas, boutiques, peluquerías y el índice. Pruebas: `harness_rubros.js`
-  (25) y `harness_seo.js` (14).
 - 2026-11-12 — Repo creado desde producción (sin secretos). Fuga de `site_config` cerrada, secretos enmascarados
   en el Admin, rotación de las claves de provisión, perimetral, RetoPA y SMTP. Límite de intentos en el login.
 - 2026-11-12 — Alta de tenants sin `admin`/`admin`: script y API nuevos en `HGSVRLNX104` (instalan el plan, contraseña
@@ -216,3 +208,11 @@ CNAME con proxy a nuestro balanceador desde otra cuenta de Cloudflare da error 1
   Admin (la muestra con una franja "BORRADOR"; `GET /api/admin/rubros/borrador/:slug`). Publicar = sacarlo de la lista, sin
   deploy (30 s). "Rubros" en el menú y el pie de la portada; en el sitemap van los publicados. Sin scroll horizontal a 360 px.
   `sql/2026-12-04_rubros_borrador.sql`. Pruebas: `tests/harness_rubros.js` (18) y `tests/harness_seo.js` (14).
+- 2026-12-10 — **Rubro Tiendas y demos en vivo** (pedido de Steve): página nueva `/rubros/tiendas` ("Tiendas y comercios",
+  primera del índice) con planes **Tiendas Esencial 329.000 / Completo 499.000** sobre Crecimiento (tienda online, caja,
+  inventario y factura electrónica también en la web, `hepta_tienda_sifen`), demo HEPTA Store. Las páginas con demo
+  publicada llevan **botón a la demo en vivo** (pestaña nueva) en la portada de la página y en "La demo", y la demo
+  guiada pasa a WhatsApp: Tiendas → `store.hepta.com.py/shop`, Boutiques → `boutique.erp.hepta.com.py/shop`, Peluquerías y
+  spa → `spademo.erp.hepta.com.py/citas` (campo `vivo` en `tools/rubros/build.js`; también en `rubros.json`). Acceso con
+  usuario de solo lectura, más adelante. OG nuevas de tiendas, boutiques, peluquerías y el índice. Pruebas: `harness_rubros.js`
+  (25) y `harness_seo.js` (14).
