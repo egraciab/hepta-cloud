@@ -45,7 +45,7 @@ const check = (n, c, x = '') => { (c ? pass++ : fail++); console.log((c ? 'PASS 
   check('/rubros: sin marcas <!--r:--> en el HTML que sale', !/<!--\/?r:/.test(r.body));
 
   // ── Cada rubro publicado ──
-  for (const slug of ['boutiques', 'peluquerias-y-spa', 'profesionales']) {
+  for (const slug of ['tiendas', 'boutiques', 'peluquerias-y-spa', 'profesionales']) {
     r = await pedir('/rubros/' + slug);
     const ok = r.status === 200 && !r.h['x-robots-tag']
       && new RegExp(`rel="canonical" href="https://cloud.hepta.com.py/rubros/${slug}"`).test(r.body)
@@ -55,6 +55,17 @@ const check = (n, c, x = '') => { (c ? pass++ : fail++); console.log((c ? 'PASS 
       && /<script src="\/m.js" defer>/.test(r.body) && !/rubros\/gastronomia/.test(r.body);
     check(`/rubros/${slug}: 200 indexable, canonical, OG, fuente propia, WhatsApp, métricas, pie sin el borrador`, ok);
   }
+  // ── Demos en vivo: el sitio público de cada demo, en pestaña nueva ──
+  for (const [slug, url] of [['tiendas', 'https://store.hepta.com.py/shop'], ['boutiques', 'https://boutique.erp.hepta.com.py/shop'], ['peluquerias-y-spa', 'https://spademo.erp.hepta.com.py/citas']]) {
+    r = await pedir('/rubros/' + slug);
+    check(`/rubros/${slug}: botón a la demo en vivo (${url})`, r.body.split(`href="${url}" target="_blank" rel="noopener"`).length >= 3);
+  }
+  r = await pedir('/rubros/profesionales');
+  check('/rubros/profesionales: sin demo en vivo, sigue el WhatsApp', !/target="_blank"/.test(r.body) && /Agendá tu demo/.test(r.body));
+  r = await pedir('/rubros');
+  check('/rubros: Tiendas y comercios es la primera tarjeta', r.body.indexOf('/rubros/tiendas') > 0 && r.body.indexOf('/rubros/tiendas') < r.body.indexOf('/rubros/boutiques'));
+  r = await pedir('/rubros/tiendas');
+  check('/rubros/tiendas: planes Tiendas Esencial 329.000 y Completo 499.000', /Tiendas Esencial[\s\S]*Gs 329\.000[\s\S]*Tiendas Completo[\s\S]*Gs 499\.000/.test(r.body));
   r = await pedir('/rubros/boutiques.html');
   check('/rubros/boutiques.html también anda', r.status === 200);
 

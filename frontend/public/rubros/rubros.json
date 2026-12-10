@@ -1,22 +1,32 @@
 [
   {
+    "slug": "tiendas",
+    "nombre": "Tiendas y comercios",
+    "demo": "HEPTA Store",
+    "vivo": "https://store.hepta.com.py/shop"
+  },
+  {
     "slug": "boutiques",
     "nombre": "Boutiques",
-    "demo": "Aurora Boutique"
+    "demo": "Aurora Boutique",
+    "vivo": "https://boutique.erp.hepta.com.py/shop"
   },
   {
     "slug": "peluquerias-y-spa",
     "nombre": "Peluquerías y spa",
-    "demo": "Brisa Estética & Spa"
+    "demo": "Brisa Estética & Spa",
+    "vivo": "https://spademo.erp.hepta.com.py/citas"
   },
   {
     "slug": "gastronomia",
     "nombre": "Gastronomía",
-    "demo": "Mburucuyá Bistró"
+    "demo": "Mburucuyá Bistró",
+    "vivo": null
   },
   {
     "slug": "profesionales",
     "nombre": "Profesionales y estudios",
-    "demo": "Estudio Ruiz & Asociados"
+    "demo": "Estudio Ruiz & Asociados",
+    "vivo": null
   }
 ]

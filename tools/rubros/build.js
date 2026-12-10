@@ -35,7 +35,58 @@ const PLANES_RUBRO = (r) => [
 
 const R = [
   {
+    slug: 'tiendas', menu: 'Tiendas y comercios', demo: 'HEPTA Store', color: '#0E8C7A',
+    vivo: { url: 'https://store.hepta.com.py/shop', txt: 'Recorré HEPTA Store', ico: fa.FaStore },
+    tag: 'HEPTA CLOUD PARA TIENDAS Y COMERCIOS',
+    h1: 'Vendé en el local y en tu web,<br><em>con factura en cada venta.</em>',
+    sub: 'Tienda online, caja e inventario en un solo sistema: el stock se descuenta solo, cobrás con transferencia, QR o tarjeta, y cada venta sale con factura electrónica, también las de la web.',
+    pains: [
+      ['"¿Tenés en stock?" y nadie sabe', 'Stock al día en la caja y en la web: lo que se vende en un lado se descuenta en el otro.'],
+      ['Facturar a mano las ventas por internet', 'El comprador pone su RUC o cédula al pagar y la factura electrónica sale sola. Sin documento, a consumidor final.'],
+      ['Cobrar y confirmar pedido por pedido', 'Transferencia, QR con Bancard o tPago, o tarjeta, y la confirmación del pedido con un botón de WhatsApp.'],
+    ],
+    feats: [
+      [fa.FaStore, 'Tienda online', 'Catálogo con categorías, filtros, fotos y etiquetas de Nuevo, Oferta o Envío gratis.'],
+      [fa.FaCashRegister, 'Caja', 'Cobro rápido con lector de código de barras, varios medios de pago y cierre de caja.'],
+      [fa.FaBoxes, 'Inventario', 'Stock por producto y depósito, compras a proveedores y reglas de reposición.'],
+      [fa.FaFileInvoiceDollar, 'Factura electrónica en la web', 'RUC o cédula en el checkout: la factura sale aprobada por la DNIT y le llega al cliente por correo.'],
+      [fa.FaCreditCard, 'Pagos de Paraguay', 'Transferencia, QR con Bancard o tPago, y tarjeta con Bancard vPOS si tu comercio está adherido.'],
+      [fa.FaShieldAlt, 'Garantía y cambios', 'Términos de venta, garantía y cambios ya escritos, para que tu cliente compre tranquilo.'],
+    ],
+    steps: [
+      'Un cliente compra online y pone su RUC al pagar.',
+      'Paga con QR y le llega la confirmación, con un botón de WhatsApp.',
+      'La factura electrónica sale aprobada y le llega por correo.',
+      'El stock se descuenta solo: en la caja del local ya figura una unidad menos.',
+      'En el local, la caja cobra con lector de código y factura en segundos.',
+      'Al cerrar el día, ves las ventas del local y de la web en un mismo informe.',
+    ],
+    faq: [
+      ['¿Sirve para cualquier tipo de tienda?', 'Sí: almacenes, ferreterías, librerías, electrónica, regalerías, despensas. Si vendés ropa por talle y color, mirá <a href="/rubros/boutiques">Boutiques</a>.'],
+      ['¿Puedo cobrar con tarjeta en la web?', 'Sí, con Bancard vPOS: tu comercio tiene que estar adherido a Bancard y nosotros lo conectamos. Transferencia y QR andan desde el primer día.'],
+      ['Ya tengo mis productos en Excel o en otro sistema', 'Los importamos en la puesta en marcha, con precios, códigos y stock.'],
+    ],
+    planes: [
+      { n: 'Tiendas Esencial', p: 329000, a: 3290000, d: 'Tu tienda online, tu caja y tu stock, conectados.',
+        i: ['Tienda online, caja e inventario', 'Factura electrónica SIFEN sin tope, también en la web', 'Cobros con transferencia, QR y Bancard', '4 usuarios', 'Soporte por correo y WhatsApp'] },
+      { n: 'Tiendas Completo', p: 499000, a: 4990000, d: 'Esencial más tu imagen profesional en internet.', dest: true,
+        i: ['Todo lo de Esencial', 'Tu dominio propio, gestionado por nosotros', '5 casillas de correo con tu dominio', '7 usuarios', 'Soporte con prioridad'], ahorro: 'Por separado costaría Gs 542.000' },
+    ],
+    mock: () => `
+      <div class="mk-head"><span>HEPTA Store · Caja</span><b class="chip ok">En línea</b></div>
+      <div class="fe">
+        <div class="fe-row"><span>Venta en el local</span><b>Ticket 0451</b></div>
+        <div class="fe-line"><span>Auriculares Bluetooth × 1</span><b>Gs 189.000</b></div>
+        <div class="fe-line"><span>Cargador USB-C 20 W × 2</span><b>Gs 130.000</b></div>
+        <div class="fe-line"><span>Funda para celular × 1</span><b>Gs 45.000</b></div>
+        <div class="fe-tot"><span>Total (IVA incluido)</span><b>Gs 364.000</b></div>
+        <div class="fe-qr">${ico(fa.FaBarcode, 46, '#002361')}<div><b>Stock al día</b><br><small>Cargador USB-C: quedan 14 (local y web)</small></div></div>
+      </div>
+      <div class="toast">${ico(fa.FaShoppingBag, 16)} Pedido web #2081 · factura electrónica aprobada</div>`,
+  },
+  {
     slug: 'boutiques', menu: 'Boutiques', demo: 'Aurora Boutique', color: '#C2557A',
+    vivo: { url: 'https://boutique.erp.hepta.com.py/shop', txt: 'Mirá la tienda de Aurora', ico: fa.FaShoppingBag },
     tag: 'HEPTA CLOUD PARA BOUTIQUES Y TIENDAS DE ROPA',
     h1: 'Tu tienda online y tu caja,<br><em>con el mismo stock.</em>',
     sub: 'Vendé en el local, por Instagram y en tu web sin perder la cuenta de cada talle y color. Con factura electrónica en cada venta.',
@@ -83,6 +134,7 @@ const R = [
   },
   {
     slug: 'peluquerias-y-spa', menu: 'Peluquerías y spa', demo: 'Brisa Estética & Spa', color: '#8A5FBF',
+    vivo: { url: 'https://spademo.erp.hepta.com.py/citas', txt: 'Reservá un turno en Brisa', ico: fa.FaCalendarCheck },
     tag: 'HEPTA CLOUD PARA PELUQUERÍAS, BARBERÍAS Y SPA',
     h1: 'Tu agenda llena,<br><em>y la caja sabe quién atendió.</em>',
     sub: 'Turnos online, recordatorio automático y cobro de servicios y productos en el mismo lugar. Con factura electrónica.',
@@ -291,7 +343,9 @@ const page = (r) => head(`Hepta Cloud para ${r.menu.toLowerCase()} | Sistema de 
     <div class="kick">${r.tag}</div>
     <h1>${r.h1}</h1>
     <p class="lead">${r.sub}</p>
-    <div class="ctas"><a class="btn big" href="${WA(`Hola, quiero ver la demo de Hepta Cloud para ${r.menu.toLowerCase()}`)}">${ico(fa.FaWhatsapp, 20)} Quiero ver la demo</a><a class="btn big glass" href="#planes">Ver planes</a></div>
+    <div class="ctas">${r.vivo
+      ? `<a class="btn big" href="${r.vivo.url}" target="_blank" rel="noopener">${ico(r.vivo.ico, 20)} ${r.vivo.txt}</a><a class="btn big glass" href="${WA(`Hola, quiero una demo guiada de Hepta Cloud para ${r.menu.toLowerCase()}`)}">${ico(fa.FaWhatsapp, 20)} Pedí una demo guiada</a>`
+      : `<a class="btn big" href="${WA(`Hola, quiero ver la demo de Hepta Cloud para ${r.menu.toLowerCase()}`)}">${ico(fa.FaWhatsapp, 20)} Quiero ver la demo</a><a class="btn big glass" href="#planes">Ver planes</a>`}</div>
     <div class="trust"><span>${ico(fa.FaCheckCircle, 15)} Factura electrónica SIFEN</span><span>${ico(fa.FaCheckCircle, 15)} Datos en Paraguay</span><span>${ico(fa.FaCheckCircle, 15)} Soporte de personas reales</span></div>
   </div>
   <div class="mock" style="--acc:${r.color}">${r.mock()}</div>
@@ -310,8 +364,8 @@ const page = (r) => head(`Hepta Cloud para ${r.menu.toLowerCase()} | Sistema de 
 
 <section class="sec"><div class="wrap demo">
   <div class="demo-t"><div class="kick">LA DEMO</div><h2>Así es <em>${r.demo}.</em></h2>
-  <p>Un negocio ficticio, con datos reales de un mes de trabajo. En 15 minutos ves tu día a día funcionando, de punta a punta.</p>
-  <a class="btn" href="${WA(`Hola, quiero ver la demo de ${r.demo}`)}">${ico(fa.FaWhatsapp, 18)} Agendá tu demo</a></div>
+  <p>${r.vivo ? `Está funcionando ahora mismo: entrá como lo haría un cliente. Y si querés ver el sistema por dentro, te lo mostramos en 15 minutos.` : `Un negocio ficticio, con datos reales de un mes de trabajo. En 15 minutos ves tu día a día funcionando, de punta a punta.`}</p>
+  <div class="ctas">${r.vivo ? `<a class="btn" href="${r.vivo.url}" target="_blank" rel="noopener">${ico(r.vivo.ico, 18)} ${r.vivo.txt}</a><a class="btn ghost" href="${WA(`Hola, quiero una demo guiada de ${r.demo}`)}">${ico(fa.FaWhatsapp, 18)} Demo guiada</a>` : `<a class="btn" href="${WA(`Hola, quiero ver la demo de ${r.demo}`)}">${ico(fa.FaWhatsapp, 18)} Agendá tu demo</a>`}</div></div>
   <ol class="steps">${r.steps.map((s, i) => `<li><b>${i + 1}</b><span>${s}</span></li>`).join('')}</ol>
 </div></section>
 
@@ -332,7 +386,7 @@ const page = (r) => head(`Hepta Cloud para ${r.menu.toLowerCase()} | Sistema de 
   <a class="btn big white" href="${WA(`Hola, quiero ver la demo de Hepta Cloud para ${r.menu.toLowerCase()}`)}">${ico(fa.FaWhatsapp, 20)} Escribinos por WhatsApp</a>
 </div></section>` + FOOTER + PIE_JS + '</body></html>';
 
-const hub = () => head('Hepta Cloud para tu rubro | Sistema de gestión con factura electrónica', 'Boutiques, peluquerías y spa, gastronomía, profesionales y estudios: el mismo Hepta Cloud, armado para tu rubro, con factura electrónica y datos en Paraguay.', '/rubros', 'og-rubros.jpg') + HEADER(null) + `
+const hub = () => head('Hepta Cloud para tu rubro | Sistema de gestión con factura electrónica', 'Tiendas y comercios, boutiques, peluquerías y spa, gastronomía, profesionales y estudios: el mismo Hepta Cloud, armado para tu rubro, con factura electrónica y datos en Paraguay.', '/rubros', 'og-rubros.jpg') + HEADER(null) + `
 <section class="hero hub"><div class="dots"></div><img class="hero-n" src="${NUBE}" alt="">
 <div class="wrap"><div class="kick">HEPTA CLOUD PARA TU RUBRO</div>
 <h1>No es un sistema genérico.<br><em>Es tu negocio, ya armado.</em></h1>
@@ -351,5 +405,5 @@ const hub = () => head('Hepta Cloud para tu rubro | Sistema de gestión con fact
 for (const r of R) fs.writeFileSync(path.join(OUT, `${r.slug}.html`), page(r));
 fs.writeFileSync(path.join(OUT, 'index.html'), hub());
 // La lista que usa el servidor (sitemap, borradores): slug, nombre y título
-fs.writeFileSync(path.join(OUT, 'rubros.json'), JSON.stringify(R.map(r => ({ slug: r.slug, nombre: r.menu, demo: r.demo })), null, 2) + '\n');
+fs.writeFileSync(path.join(OUT, 'rubros.json'), JSON.stringify(R.map(r => ({ slug: r.slug, nombre: r.menu, demo: r.demo, vivo: r.vivo ? r.vivo.url : null })), null, 2) + '\n');
 console.log('ok', fs.readdirSync(OUT));
