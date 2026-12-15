@@ -36,7 +36,8 @@ const PLANES_RUBRO = (r) => [
 const R = [
   {
     slug: 'tiendas', menu: 'Tiendas y comercios', demo: 'HEPTA Store', color: '#0E8C7A',
-    vivo: { url: 'https://store.hepta.com.py/shop', txt: 'Recorré HEPTA Store', ico: fa.FaStore },
+    vivo: { url: 'https://store.hepta.com.py/shop', txt: 'Recorré HEPTA Store', ico: fa.FaStore, real: true, dom: 'store.hepta.com.py',
+            alt: 'HEPTA Store: la tienda online, con sus categorías y productos', nota: 'HEPTA Store es nuestra tienda real: vende todos los días con Hepta Cloud.' },
     tag: 'HEPTA CLOUD PARA TIENDAS Y COMERCIOS',
     h1: 'Vendé en el local y en tu web,<br><em>con factura en cada venta.</em>',
     sub: 'Tienda online, caja e inventario en un solo sistema: el stock se descuenta solo, cobrás con transferencia, QR o tarjeta, y cada venta sale con factura electrónica, también las de la web.',
@@ -86,7 +87,8 @@ const R = [
   },
   {
     slug: 'boutiques', menu: 'Boutiques', demo: 'Aurora Boutique', color: '#C2557A',
-    vivo: { url: 'https://boutique.erp.hepta.com.py/shop', txt: 'Mirá la tienda de Aurora', ico: fa.FaShoppingBag },
+    vivo: { url: 'https://boutique.erp.hepta.com.py/shop', txt: 'Mirá Aurora (tienda demo)', ico: fa.FaShoppingBag, dom: 'aurora-boutique (demo)',
+            alt: 'Aurora Boutique, tienda de demostración: un vestido con sus talles y colores', nota: 'Aurora Boutique es una tienda de demostración: los productos, precios y teléfonos son de ejemplo.' },
     tag: 'HEPTA CLOUD PARA BOUTIQUES Y TIENDAS DE ROPA',
     h1: 'Tu tienda online y tu caja,<br><em>con el mismo stock.</em>',
     sub: 'Vendé en el local, por Instagram y en tu web sin perder la cuenta de cada talle y color. Con factura electrónica en cada venta.',
@@ -134,7 +136,8 @@ const R = [
   },
   {
     slug: 'peluquerias-y-spa', menu: 'Peluquerías y spa', demo: 'Brisa Estética & Spa', color: '#8A5FBF',
-    vivo: { url: 'https://spademo.erp.hepta.com.py/citas', txt: 'Reservá un turno en Brisa', ico: fa.FaCalendarCheck },
+    vivo: { url: 'https://spademo.erp.hepta.com.py/citas', txt: 'Reservá en Brisa (demo)', ico: fa.FaCalendarCheck, dom: 'brisa-estetica (demo)',
+            alt: 'Brisa Estética & Spa, sitio de demostración: la página para reservar una cita', nota: 'Brisa Estética & Spa es un negocio de demostración: los servicios, precios y teléfonos son de ejemplo.' },
     tag: 'HEPTA CLOUD PARA PELUQUERÍAS, BARBERÍAS Y SPA',
     h1: 'Tu agenda llena,<br><em>y la caja sabe quién atendió.</em>',
     sub: 'Turnos online, recordatorio automático y cobro de servicios y productos en el mismo lugar. Con factura electrónica.',
@@ -311,6 +314,8 @@ const FOOTER = `
   <div><b>Legal</b><a href="/terminos">Términos del servicio</a><a href="/privacidad">Privacidad</a></div>
 </div><div class="wrap copy">© 2026 HEPTA E.A.S. · Precios en guaraníes, IVA incluido.</div></footer>`;
 
+const IMG_V = slug => require('crypto').createHash('md5').update(fs.readFileSync(path.join(RAIZ, 'frontend', 'assets', 'rubros', `demo-${slug}.jpg`))).digest('hex').slice(0, 8);
+const JS_V = require('crypto').createHash('md5').update(fs.readFileSync(path.join(RAIZ, 'frontend', 'assets', 'rubros', 'rubros.js'))).digest('hex').slice(0, 8);
 const CSS_V = require('crypto').createHash('md5').update(fs.readFileSync(path.join(RAIZ, 'frontend', 'assets', 'rubros', 'rubros.css'))).digest('hex').slice(0, 8);
 const head = (title, desc, url, og) => `<!doctype html><html lang="es-PY"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
@@ -324,7 +329,7 @@ const head = (title, desc, url, og) => `<!doctype html><html lang="es-PY"><head>
 <link rel="preload" href="/assets/fonts/exo-2-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link href="/assets/fonts/exo2.css?v=1" rel="stylesheet"><link href="/assets/rubros/rubros.css?v=${CSS_V}" rel="stylesheet">
 </head><body>`;
-const PIE_JS = '<script src="/m.js" defer></script>';
+const PIE_JS = `<script src="/assets/rubros/rubros.js?v=${JS_V}" defer></script><script src="/m.js" defer></script>`;
 
 const plan = (p, rubro) => `
 <div class="pl${p.dest ? ' dest' : ''}">${p.dest ? '<div class="pl-badge">Recomendado</div>' : ''}
@@ -335,6 +340,31 @@ const plan = (p, rubro) => `
   ${p.ahorro ? `<div class="pl-s">${p.ahorro}</div>` : ''}
   <a class="btn ${p.dest ? '' : 'ghost'} full" href="${WA(`Hola, me interesa el plan ${p.n} de Hepta Cloud`)}">Quiero este plan</a>
 </div>`;
+
+// Lo que se ve al lado del título. Con demo publicada: la captura real del sitio (lo que ve el cliente) alternando con
+// la maqueta de la operativa (lo que ve el dueño). Sin demo publicada, solo la maqueta. Las capturas se actualizan a mano:
+// frontend/assets/rubros/demo-<slug>.jpg, 1200x750.
+const vista = (r) => {
+  const mock = `<div class="mock" style="--acc:${r.color}">${r.mock()}</div>`;
+  if (!r.vivo) return mock;
+  const v = r.vivo;
+  return `<div class="vis" data-vis style="--acc:${r.color}">
+    <div class="vis-tabs" role="tablist" aria-label="Qué se ve">
+      <button type="button" role="tab" aria-selected="true" aria-controls="vis-a" id="vis-ta" data-vis-t="0">${ico(fa.FaGlobeAmericas, 14)} Lo que ve tu cliente</button>
+      <button type="button" role="tab" aria-selected="false" aria-controls="vis-b" id="vis-tb" data-vis-t="1" tabindex="-1">${ico(fa.FaDesktop, 14)} Lo que ves vos</button>
+    </div>
+    <div class="vis-st">
+      <div class="vis-p on" id="vis-a" role="tabpanel" aria-labelledby="vis-ta">
+        <a class="nav" href="${v.url}" target="_blank" rel="noopener" aria-label="${esc(v.txt)} (se abre en otra pestaña)">
+          <div class="nav-b"><i></i><i></i><i></i><span class="nav-u">${ico(fa.FaLock, 10)} ${esc(v.dom)}</span><span class="nav-e${v.real ? ' real' : ''}">${v.real ? 'Tienda real' : 'Demo'}</span></div>
+          <img src="/assets/rubros/demo-${r.slug}.jpg?v=${IMG_V(r.slug)}" width="1200" height="750" alt="${esc(v.alt)}">
+        </a>
+      </div>
+      <div class="vis-p" id="vis-b" role="tabpanel" aria-labelledby="vis-tb" hidden>${mock}</div>
+    </div>
+    <p class="vis-n">${esc(v.nota)}</p>
+  </div>`;
+};
 
 const page = (r) => head(`Hepta Cloud para ${r.menu.toLowerCase()} | Sistema de gestión con factura electrónica`, r.sub, `/rubros/${r.slug}`, `og-${r.slug}.jpg`) + HEADER(r) + `
 <section class="hero"><div class="dots"></div><img class="hero-n" src="${NUBE}" alt="">
@@ -348,7 +378,7 @@ const page = (r) => head(`Hepta Cloud para ${r.menu.toLowerCase()} | Sistema de 
       : `<a class="btn big" href="${WA(`Hola, quiero ver la demo de Hepta Cloud para ${r.menu.toLowerCase()}`)}">${ico(fa.FaWhatsapp, 20)} Quiero ver la demo</a><a class="btn big glass" href="#planes">Ver planes</a>`}</div>
     <div class="trust"><span>${ico(fa.FaCheckCircle, 15)} Factura electrónica SIFEN</span><span>${ico(fa.FaCheckCircle, 15)} Datos en Paraguay</span><span>${ico(fa.FaCheckCircle, 15)} Soporte de personas reales</span></div>
   </div>
-  <div class="mock" style="--acc:${r.color}">${r.mock()}</div>
+  ${vista(r)}
 </div></section>
 
 <section class="sec"><div class="wrap">
@@ -364,7 +394,7 @@ const page = (r) => head(`Hepta Cloud para ${r.menu.toLowerCase()} | Sistema de 
 
 <section class="sec"><div class="wrap demo">
   <div class="demo-t"><div class="kick">LA DEMO</div><h2>Así es <em>${r.demo}.</em></h2>
-  <p>${r.vivo ? `Está funcionando ahora mismo: entrá como lo haría un cliente. Y si querés ver el sistema por dentro, te lo mostramos en 15 minutos.` : `Un negocio ficticio, con datos reales de un mes de trabajo. En 15 minutos ves tu día a día funcionando, de punta a punta.`}</p>
+  <p>${r.vivo ? `${r.vivo.real ? 'Es nuestra tienda real y está vendiendo ahora mismo' : 'Es un negocio de demostración (los datos son de ejemplo) y está funcionando ahora mismo'}: entrá como lo haría un cliente. Y si querés ver el sistema por dentro, te lo mostramos en 15 minutos.` : `Un negocio ficticio, con datos reales de un mes de trabajo. En 15 minutos ves tu día a día funcionando, de punta a punta.`}</p>
   <div class="ctas">${r.vivo ? `<a class="btn" href="${r.vivo.url}" target="_blank" rel="noopener">${ico(r.vivo.ico, 18)} ${r.vivo.txt}</a><a class="btn ghost" href="${WA(`Hola, quiero una demo guiada de ${r.demo}`)}">${ico(fa.FaWhatsapp, 18)} Demo guiada</a>` : `<a class="btn" href="${WA(`Hola, quiero ver la demo de ${r.demo}`)}">${ico(fa.FaWhatsapp, 18)} Agendá tu demo</a>`}</div></div>
   <ol class="steps">${r.steps.map((s, i) => `<li><b>${i + 1}</b><span>${s}</span></li>`).join('')}</ol>
 </div></section>
@@ -393,7 +423,7 @@ const hub = () => head('Hepta Cloud para tu rubro | Sistema de gestión con fact
 <p class="lead">El mismo Hepta Cloud, configurado para lo que tu rubro necesita, con una demo que se parece a tu local y la puesta en marcha hecha por nosotros.</p></div></section>
 <section class="sec"><div class="wrap"><div class="hubg">${R.map(r => `<!--r:${r.slug}-->
   <a class="hubc" href="/rubros/${r.slug}" style="--acc:${r.color}"><div class="fi">${ico(r.feats[0][0], 26)}</div>
-  <h3>${r.menu}</h3><p>${r.sub.split('.')[0]}.</p><span class="more">Ver ${r.demo} ${ico(fa.FaArrowRight, 13)}</span></a><!--/r:${r.slug}-->`).join('')}
+  <h3>${r.menu}</h3><p>${r.sub.split('.')[0]}.</p><span class="more">${r.vivo && r.vivo.real ? 'Ver' : 'Ver la demo:'} ${r.demo} ${ico(fa.FaArrowRight, 13)}</span></a><!--/r:${r.slug}-->`).join('')}
 </div><p class="also">¿Tu rubro no está? Hepta Cloud se adapta igual: <a href="${WA('Hola, quiero saber si Hepta Cloud sirve para mi rubro')}">contanos qué hacés</a>.</p></div></section>
 ` + RESPALDO + `
 <section class="cta" id="contacto"><div class="wrap cta-in">

@@ -216,3 +216,13 @@ CNAME con proxy a nuestro balanceador desde otra cuenta de Cloudflare da error 1
   spa → `spademo.erp.hepta.com.py/citas` (campo `vivo` en `tools/rubros/build.js`; también en `rubros.json`). Acceso con
   usuario de solo lectura, más adelante. OG nuevas de tiendas, boutiques, peluquerías y el índice. Pruebas: `harness_rubros.js`
   (25) y `harness_seo.js` (14).
+- 2026-12-15 — **Rubros: la vista real del sitio y demo dicha con todas las letras** (pedido de Steve: las páginas se veían crudas y Aurora y
+  Brisa no decían que eran demos). En las páginas con demo publicada, al lado del título van dos pestañas que alternan solas cada 6 s:
+  **Lo que ve tu cliente** (captura real del sitio en un marco de navegador, con la etiqueta *Tienda real* o *Demo*; lleva a la demo) y
+  **Lo que ves vos** (la maqueta de la operativa de siempre). Se detiene al elegir una pestaña, al pasar el mouse o con "menos movimiento"
+  (`frontend/assets/rubros/rubros.js`; sin JavaScript se ve la captura). Debajo, una línea que dice qué es: HEPTA Store es nuestra tienda
+  real; Aurora Boutique y Brisa Estética & Spa son de demostración, con datos de ejemplo. Los botones y el índice también lo dicen ("Mirá
+  Aurora (tienda demo)", "Ver la demo: …"). **Capturas**: `frontend/assets/rubros/demo-<slug>.jpg`, 1200x750, se actualizan a mano (campo
+  `vivo` de `tools/rubros/build.js`: `real`, `dom`, `alt`, `nota`). Falta: que los sitios de Aurora y Brisa (tenants de Odoo) digan ellos
+  mismos que son una demostración. Pruebas: `harness_rubros.js` (36) y `harness_seo.js` (14).
+
