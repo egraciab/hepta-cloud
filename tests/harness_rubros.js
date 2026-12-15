@@ -6,6 +6,7 @@
 // Uso: NODE_PATH=backend/node_modules node tests/harness_rubros.js   (Postgres en /tmp/pgadm:5499, base y rol "hc";
 //      PGHOST cambia el socket)
 const path = require('path');
+const fs = require('fs');
 const http = require('http');
 const ROOT = path.resolve(__dirname, '..');
 process.env.DB_HOST = process.env.PGHOST || '/tmp/pgadm'; process.env.DB_PORT = process.env.PGPORT || '5499';
@@ -62,6 +63,20 @@ const check = (n, c, x = '') => { (c ? pass++ : fail++); console.log((c ? 'PASS 
   }
   r = await pedir('/rubros/profesionales');
   check('/rubros/profesionales: sin demo en vivo, sigue el WhatsApp', !/target="_blank"/.test(r.body) && /Agendá tu demo/.test(r.body));
+  // ── Vista real del sitio alternando con la operativa, y demo dicha con todas las letras (15-dic) ──
+  for (const [slug, real] of [['tiendas', true], ['boutiques', false], ['peluquerias-y-spa', false]]) {
+    r = await pedir('/rubros/' + slug);
+    check(`/rubros/${slug}: captura del sitio y maqueta de la operativa en pestañas`, /data-vis-t="0"[^>]*>[\s\S]*?Lo que ve tu cliente/.test(r.body) && /Lo que ves vos/.test(r.body)
+      && new RegExp(`<img src="/assets/rubros/demo-${slug}\\.jpg\\?v=[a-f0-9]{8}" width="1200" height="750" alt="[^"]{20,}"`).test(r.body) && /class="mock"/.test(r.body) && /\/assets\/rubros\/rubros\.js\?v=/.test(r.body));
+    check(`/rubros/${slug}: dice si es ${real ? 'la tienda real' : 'una demo'}`, real
+      ? /class="nav-e real">Tienda real</.test(r.body) && /nuestra tienda real/.test(r.body) && !/de demostración/.test(r.body)
+      : /class="nav-e">Demo</.test(r.body) && /de demostración/.test(r.body) && /\(demo\)|tienda demo/.test(r.body));
+    const img = path.join(__dirname, '..', 'frontend', 'assets', 'rubros', `demo-${slug}.jpg`);
+    check(`la captura de ${slug} está en assets y pesa menos de 200 KB`, fs.existsSync(img) && fs.statSync(img).size < 200 * 1024);
+  }
+  check('rubros.js está en assets y respeta "menos movimiento"', /prefers-reduced-motion/.test(fs.readFileSync(path.join(__dirname, '..', 'frontend', 'assets', 'rubros', 'rubros.js'), 'utf8')));
+  r = await pedir('/rubros');
+  check('/rubros: las demos se anuncian como demo y HEPTA Store no', /Ver la demo:<\/?[^>]*>?\s*Aurora Boutique|Ver la demo: Aurora Boutique/.test(r.body) && /Ver HEPTA Store/.test(r.body));
   r = await pedir('/rubros');
   check('/rubros: Tiendas y comercios es la primera tarjeta', r.body.indexOf('/rubros/tiendas') > 0 && r.body.indexOf('/rubros/tiendas') < r.body.indexOf('/rubros/boutiques'));
   r = await pedir('/rubros/tiendas');
