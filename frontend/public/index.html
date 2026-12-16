@@ -879,11 +879,12 @@ function applyConfig(data) {
   setHref('footer-group-link', data.footer_group_url);
 
   // SEO (en /planes el título y la descripción los pone el servidor: no se pisan)
-  if (ES_PLANES) return;
-  if (data.meta_title)       document.title = data.meta_title;
-  if (data.meta_description) document.querySelector('meta[name="description"]')?.setAttribute('content', data.meta_description);
-  if (data.meta_title)       document.getElementById('og-title')?.setAttribute('content', data.meta_title);
-  if (data.meta_description) document.getElementById('og-desc')?.setAttribute('content', data.meta_description);
+  if (!ES_PLANES) {
+    if (data.meta_title)       document.title = data.meta_title;
+    if (data.meta_description) document.querySelector('meta[name="description"]')?.setAttribute('content', data.meta_description);
+    if (data.meta_title)       document.getElementById('og-title')?.setAttribute('content', data.meta_title);
+    if (data.meta_description) document.getElementById('og-desc')?.setAttribute('content', data.meta_description);
+  }
 
   // Logo
   if (data.logo_url) {

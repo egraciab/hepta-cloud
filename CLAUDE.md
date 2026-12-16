@@ -247,5 +247,5 @@ CNAME con proxy a nuestro balanceador desde otra cuenta de Cloudflare da error 1
   de cada plan) que lleva a **`/planes`**, la página con los planes completos, los adicionales, "qué incluye", los pasos y los
   clientes. Las dos salen del mismo `index.html`: `seo.routes.js` (`armarPagina`) saca lo marcado `<!--@portada-->` u `<!--@planes-->`
   y en `/planes` pone su título, descripción y canonical (el JS no los pisa ahí). `/planes` está en el sitemap y las ofertas de los
-  datos estructurados apuntan ahí; `/#planes` sigue llevando al resumen. Prueba: `tests/harness_portada_ui.js` (23, Playwright, con
+  datos estructurados apuntan ahí; `/#planes` sigue llevando al resumen. Prueba: `tests/harness_portada_ui.js` (24, Playwright, con
   el router real); `harness_seo.js` (14) y `harness_clientes_ui.js` (33) actualizados.

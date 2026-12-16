@@ -151,7 +151,7 @@ const PLANES = [
   { name: 'Crecimiento', slug: 'professional', price: 329000, price_label: '₲ 329.000 / mes', description: 'Para vender más.', features: ['Todo lo de Despegue', 'Tienda online'], is_featured: true, badge_text: 'Más elegido' },
   { name: 'Empresa', slug: 'enterprise', price: 0, price_label: 'A medida', description: 'A tu medida.', features: ['Todo lo de Crecimiento'], is_featured: false },
 ];
-let CONFIG = { meta_title: 'Título de la portada desde la base', clientes_json: '[{"nombre":"Estudio Elena Prono","rubro":"Contabilidad"}]' };
+let CONFIG = { meta_title: 'Título de la portada desde la base', whatsapp_number: '595985605737', logo_url: '/icon-512.png', clientes_json: '[{"nombre":"Estudio Elena Prono","rubro":"Contabilidad"}]' };
 
 const express = require('express');
 const seo = require(path.join(ROOT, 'backend/routes/seo.routes'));
@@ -234,6 +234,8 @@ const server = app.listen(0, async () => {
   check('/planes: pasos y clientes debajo', d.pasos === 3 && d.clientes);
   check('/planes: título, descripción y canonical propios (la base no los pisa)', d.titulo === 'Planes y precios — Hepta Cloud' && d.canonical === 'https://cloud.hepta.com.py/planes' && d.ogurl === 'https://cloud.hepta.com.py/planes' && /guaraníes/.test(d.desc), d.titulo);
   check('/planes: migas al inicio', d.clase === 'pagina-planes' && d.migas === '/');
+  const extra = await page.evaluate(() => ({ wa: document.getElementById('whatsapp-btn-cta').getAttribute('href'), logo: !!document.querySelector('#nav-logo-icon img') }));
+  check('/planes: WhatsApp y logo configurados (hallazgo de Codex en el PR #24)', /^https:\/\/wa\.me\/595985605737/.test(extra.wa) && extra.logo, JSON.stringify(extra));
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'planes.png'), fullPage: true });
   await page.click('#plans-grid .plan-card .plan-cta');
   check('/planes: "Contratar" abre el pedido', await page.evaluate(() => !!document.querySelector('.modal-overlay.open, .modal.open, [id*=modal].open')));
