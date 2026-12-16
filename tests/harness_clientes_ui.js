@@ -162,6 +162,11 @@ const server = http.createServer((req, res) => {
   await page.click('[data-edit="4"]'); await page.setInputFiles('#f-logo', path.join(ASSETS, 'clientes/rodan-inmobiliaria.png'));
   await page.click('.modal-pie .btn.pri'); await page.waitForSelector('.modal', { state: 'detached', timeout: 8000 });
   check('admin: guardar con el logo subiendo lo espera', ultimo()[4].logo === '/assets/uploads/asset_1.png', ultimo()[4].logo);
+  // "Sin logo" con una subida en curso: la subida ya no cuenta
+  await page.click('[data-edit="4"]'); await page.setInputFiles('#f-logo', path.join(ASSETS, 'clientes/rodan-inmobiliaria.png'));
+  await page.click('#f-sinlogo'); await page.click('.modal-pie .btn.pri'); await page.waitForSelector('.modal', { state: 'detached', timeout: 8000 });
+  await page.waitForTimeout(1800);
+  check('admin: "Sin logo" durante la subida gana', !('logo' in ultimo()[4]), JSON.stringify(ultimo()[4]));
   demoraSubida = 0;
 
   // Dos cambios seguidos con el guardado lento: el segundo no sale hasta que termina el primero

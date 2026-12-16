@@ -115,6 +115,7 @@ export async function render(v, rt, salio) {
     const c = nuevo ? {} : { ...lista[i] };
     let logo = c.logo || '';
     let subiendo = null;      // la subida del logo en curso: guardar la espera
+    let eleccion = 0;         // cada elección de logo (imagen nueva o "Sin logo") deja sin efecto las subidas anteriores
     const { raiz } = modal({
       titulo: nuevo ? 'Agregar cliente' : `Editar ${c.nombre}`,
       contenido: html`<div class="col" style="gap:12px">
@@ -156,16 +157,19 @@ export async function render(v, rt, salio) {
     });
     const prev = () => { raiz.querySelector('#f-prev').innerHTML = logo ? html`<img src="${logo}" alt="" style="max-width:100%;max-height:100%;object-fit:contain">`.s : '<span class="chico tenue">Sin logo</span>'; };
     prev();
-    raiz.querySelector('#f-sinlogo').onclick = () => { logo = ''; prev(); };
+    raiz.querySelector('#f-sinlogo').onclick = () => { eleccion++; subiendo = null; logo = ''; prev(); };
     raiz.querySelector('#f-logo').onchange = async (e) => {
       const f = e.target.files[0]; if (!f) return;
       if (f.size > 8 * 1024 * 1024) { toast('La imagen pesa más de 8 MB', 'bad'); return; }
       raiz.querySelector('#f-prev').innerHTML = '<span class="chico tenue">Subiendo…</span>';
-      subiendo = subirLogo(f)
-        .then(url => { logo = url; toast('Logo listo: se guarda al tocar ' + (nuevo ? 'Agregar' : 'Guardar'), 'ok', 4000); })
-        .catch(err => { toast('No se pudo subir el logo: ' + err.message, 'bad'); })
-        .finally(() => { subiendo = null; if (raiz.isConnected) prev(); });
-      await subiendo;
+      const mia = ++eleccion;
+      const p = subirLogo(f)
+        .then(url => { if (mia !== eleccion) return; logo = url; toast('Logo listo: se guarda al tocar ' + (nuevo ? 'Agregar' : 'Guardar'), 'ok', 4000); })
+        .catch(err => { if (mia === eleccion) toast('No se pudo subir el logo: ' + err.message, 'bad'); })
+        .finally(() => { if (mia !== eleccion) return; subiendo = null; if (raiz.isConnected) prev(); });
+      subiendo = p;
+      e.target.value = '';
+      await p;
     };
   };
 
