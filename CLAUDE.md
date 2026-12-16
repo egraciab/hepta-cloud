@@ -230,3 +230,11 @@ CNAME con proxy a nuestro balanceador desde otra cuenta de Cloudflare da error 1
   (Admin → Configuración → General; también `clientes_title` y `clientes_subtitle`), sin deploy; vacía, la sección no se ve.
   **Solo clientes que dieron permiso por escrito.** Logos en `frontend/assets/clientes/` (o cualquier `https://`); sin logo,
   las iniciales. Datos escapados y enlaces solo `https://` o rutas propias. De paso, el pie ya no desborda a 360 px.
+- 2026-12-16 — **Clientes en el sitio: carrusel y pantalla en el Admin v2** (pedido de Steve). La sección es un carrusel (flechas,
+  deslizar en el celular, avanza solo cada 4 s mientras se ve; quieto con el mouse encima, al tocarla o con "menos movimiento").
+  Se edita en **Admin v2 → Clientes en el sitio** (`admin/v2/js/vistas/vitrina.js`): agregar (pide marcar que el cliente dio
+  permiso y guarda la fecha), editar, subir/cambiar/quitar logo (se achica en el navegador a 480×240 PNG y va por
+  `/admin/upload/asset`), con o sin sitio web, con o sin frase, ordenar, ocultar y quitar. Cada cambio se guarda en el momento
+  en `site_config.clientes_json`. El campo JSON del Admin actual se sacó (lleva a esta pantalla). Carga inicial con los cinco
+  clientes del 16-dic: `sql/2026-12-16_clientes_confian.sql` (no pisa una lista ya cargada); logos en `frontend/assets/clientes/`.
+  Prueba: `tests/harness_clientes_ui.js` (29, Playwright, sitio y Admin con la API simulada).
