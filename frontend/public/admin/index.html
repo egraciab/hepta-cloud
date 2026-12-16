@@ -711,6 +711,8 @@
       <div class="form-group"><label class="form-label">Badge</label><input class="form-input" id="svc-badge" placeholder="Más solicitado"/></div>
       <div class="form-group"><label class="form-label">Orden</label><input class="form-input" type="number" id="svc-order"/></div>
     </div>
+    <div class="form-group" id="svc-remedy-wrap"><label class="form-label">Cómo lo resuelve Hepta Cloud</label><input class="form-input" id="svc-remedy" maxlength="160" placeholder="Cada cliente con su historial, oportunidades y recordatorios en el CRM."/><div class="form-hint">Va debajo del problema, en verde, después de "Con Hepta Cloud:". Opcional.</div></div>
+    <div class="form-group" id="svc-features-wrap"><label class="form-label">Puntos clave (uno por línea)</label><textarea class="form-textarea" id="svc-features" rows="4" style="font-family:inherit" placeholder="Pipeline visual de oportunidades&#10;Recordatorios y actividades"></textarea><div class="form-hint">Hasta 8. Van con un tilde debajo de la descripción. Opcional.</div></div>
     <div class="form-group" id="svc-featured-wrap"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="svc-featured"/> Destacar esta solución</label></div>
     <div class="modal-footer"><button class="btn btn-secondary" onclick="closeSvcModal()">Cancelar</button><button class="btn btn-primary" onclick="saveSvc()">Guardar</button></div>
   </div>
@@ -1337,12 +1339,19 @@ function openSvcModal(svc,type){
   document.getElementById('svc-order').value=svc?.sort_order||'';
   document.getElementById('svc-featured').checked=svc?.is_featured||false;
   document.getElementById('svc-featured-wrap').style.display=t==='solution'?'block':'none';
+  const pts=(()=>{try{const a=Array.isArray(svc?.features)?svc.features:JSON.parse(svc?.features||'[]');return Array.isArray(a)?a:[];}catch(e){return [];}})();
+  document.getElementById('svc-remedy').value=svc?.remedy||'';
+  document.getElementById('svc-features').value=pts.join('\n');
+  document.getElementById('svc-remedy-wrap').style.display=t==='pain'?'block':'none';
+  document.getElementById('svc-features-wrap').style.display=t==='solution'?'block':'none';
   document.getElementById('svc-modal').classList.add('open');
 }
 function closeSvcModal(){document.getElementById('svc-modal').classList.remove('open');}
 async function saveSvc(){
   const id=document.getElementById('svc-id').value;
   const body={type:document.getElementById('svc-type').value,title:document.getElementById('svc-title').value,description:document.getElementById('svc-desc').value,icon_svg:document.getElementById('svc-icon').value,badge_text:document.getElementById('svc-badge').value,sort_order:parseInt(document.getElementById('svc-order').value)||0,is_featured:document.getElementById('svc-featured').checked};
+  if(body.type==='pain') body.remedy=document.getElementById('svc-remedy').value.trim();
+  else body.features=document.getElementById('svc-features').value.split('\n').map(t=>t.trim()).filter(Boolean);
   const data=id?await api('PUT',`/admin/services/${id}`,body):await api('POST','/admin/services',body);
   if(data.success){closeSvcModal();loadServices();showAlert('svc-ok','success','Servicio guardado.');}
   else showAlert('svc-err','error',data.error);
