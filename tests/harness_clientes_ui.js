@@ -12,6 +12,7 @@ const sql = fs.readFileSync(path.join(ROOT, 'sql/2026-12-16_clientes_confian.sql
 const SEMILLA = JSON.parse(sql.match(/VALUES \('clientes_json', '(.*)', NOW\(\)\)/)[1].replace(/''/g, "'"));
 let CONFIG = {};
 const puts = [], subidas = [];
+let demoraSubida = 0, demoraPut = 0;
 
 function api(req, body, crudo) {
   const p = new URL(req.url, 'http://x').pathname.replace(/^\/api/, ''), m = req.method;
@@ -30,7 +31,8 @@ const server = http.createServer((req, res) => {
   if (u.pathname.startsWith('/api/')) {
     const ch = []; req.on('data', c => ch.push(c)); req.on('end', () => {
       const crudo = Buffer.concat(ch);
-      res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(api(req, crudo.toString(), crudo)));
+      const espera = /upload/.test(req.url) ? demoraSubida : req.method === 'PUT' ? demoraPut : 0;
+      setTimeout(() => { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(api(req, crudo.toString(), crudo))); }, espera);
     });
     return;
   }
@@ -154,6 +156,23 @@ const server = http.createServer((req, res) => {
 
   await page.click('[data-quita="5"]'); await page.click('.modal-pie .btn.peligro'); await page.waitForTimeout(300);
   check('admin: quitar con confirmación', ultimo().length === 5 && (await page.$$('#filas .row')).length === 5);
+
+  // Logo lento: guardar enseguida espera la subida (hallazgo de Codex en el PR #23)
+  demoraSubida = 1500;
+  await page.click('[data-edit="4"]'); await page.setInputFiles('#f-logo', path.join(ASSETS, 'clientes/rodan-inmobiliaria.png'));
+  await page.click('.modal-pie .btn.pri'); await page.waitForSelector('.modal', { state: 'detached', timeout: 8000 });
+  check('admin: guardar con el logo subiendo lo espera', ultimo()[4].logo === '/assets/uploads/asset_1.png', ultimo()[4].logo);
+  demoraSubida = 0;
+
+  // Dos cambios seguidos con el guardado lento: el segundo no sale hasta que termina el primero
+  demoraPut = 800;
+  const antesPuts = puts.length;
+  await page.click('[data-ver="0"]');
+  const bloqueado = await page.$eval('[data-ver="1"]', b => b.disabled);
+  await page.waitForFunction(() => !document.querySelector('[data-ver="1"]').disabled);
+  await page.click('[data-ver="1"]'); await page.waitForFunction(() => !document.querySelector('[data-ver="1"]').disabled);
+  check('admin: un guardado por vez, el último queda con los dos ocultos', bloqueado && puts.length === antesPuts + 2 && ultimo()[0].oculto && ultimo()[1].oculto);
+  demoraPut = 0;
 
   await page.fill('#tit', 'Ya trabajan con nosotros'); await page.click('#guardar-textos'); await page.waitForTimeout(200);
   check('admin: textos de la sección', puts[puts.length - 1].clientes_title === 'Ya trabajan con nosotros');

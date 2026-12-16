@@ -237,4 +237,4 @@ CNAME con proxy a nuestro balanceador desde otra cuenta de Cloudflare da error 1
   `/admin/upload/asset`), con o sin sitio web, con o sin frase, ordenar, ocultar y quitar. Cada cambio se guarda en el momento
   en `site_config.clientes_json`. El campo JSON del Admin actual se sacó (lleva a esta pantalla). Carga inicial con los cinco
   clientes del 16-dic: `sql/2026-12-16_clientes_confian.sql` (no pisa una lista ya cargada); logos en `frontend/assets/clientes/`.
-  Prueba: `tests/harness_clientes_ui.js` (29, Playwright, sitio y Admin con la API simulada).
+  Prueba: `tests/harness_clientes_ui.js` (31, Playwright, sitio y Admin con la API simulada).

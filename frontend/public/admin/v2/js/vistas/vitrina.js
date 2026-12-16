@@ -61,10 +61,17 @@ export async function render(v, rt, salio) {
       <label class="fld">Subtítulo<input id="sub" placeholder="${SUB_DEF}" value="${r.data.clientes_subtitle || ''}"></label></div>
       <div class="btns" style="margin-top:12px"><button class="btn" type="button" id="guardar-textos">Guardar textos</button><span class="chico muted">Vacíos: van los de siempre.</span></div></section>`.s;
 
+  // De a un guardado por vez: mientras uno está en camino, la lista no acepta otro cambio (si no, un envío
+  // viejo que llega tarde pisaría al nuevo).
+  let ocupado = false;
   const guardar = async (msg) => {
-    const g = await api('PUT', '/admin/config', { clientes_json: JSON.stringify(lista) });
-    if (g.success && msg) toast(msg, 'ok', 3000);
-    return g.success;
+    ocupado = true;
+    v.querySelectorAll('#filas button, #nuevo').forEach(b => { b.disabled = true; });
+    try {
+      const g = await api('PUT', '/admin/config', { clientes_json: JSON.stringify(lista) });
+      if (g.success && msg) toast(msg, 'ok', 3000);
+      return g.success;
+    } finally { ocupado = false; v.querySelector('#nuevo').disabled = false; }
   };
 
   const pintar = () => {
@@ -88,7 +95,7 @@ export async function render(v, rt, salio) {
   };
 
   v.querySelector('#filas').addEventListener('click', async (e) => {
-    const b = e.target.closest('button'); if (!b) return;
+    const b = e.target.closest('button'); if (!b || ocupado) return;
     const d = b.dataset, antes = JSON.stringify(lista);
     if (d.sube) { const i = +d.sube; [lista[i - 1], lista[i]] = [lista[i], lista[i - 1]]; }
     else if (d.baja) { const i = +d.baja; [lista[i + 1], lista[i]] = [lista[i], lista[i + 1]]; }
@@ -107,6 +114,7 @@ export async function render(v, rt, salio) {
     const nuevo = i === undefined;
     const c = nuevo ? {} : { ...lista[i] };
     let logo = c.logo || '';
+    let subiendo = null;      // la subida del logo en curso: guardar la espera
     const { raiz } = modal({
       titulo: nuevo ? 'Agregar cliente' : `Editar ${c.nombre}`,
       contenido: html`<div class="col" style="gap:12px">
@@ -122,6 +130,8 @@ export async function render(v, rt, salio) {
         ${nuevo ? html`<label style="display:flex;gap:8px;align-items:flex-start;font-size:13px"><input type="checkbox" id="f-permiso" style="margin-top:3px"> El cliente dio permiso para aparecer en el sitio (por escrito: WhatsApp o correo).</label>` : ''}
       </div>`,
       botones: [{ texto: 'Cancelar' }, { texto: nuevo ? 'Agregar' : 'Guardar', clase: 'pri', accion: async (cerrar, rz) => {
+        if (subiendo) { toast('Esperando que termine de subir el logo…', '', 3000); await subiendo; }
+        if (ocupado) { toast('Esperá un segundo: se está guardando otro cambio', 'bad'); return true; }
         const val = (id) => rz.querySelector(id).value.trim();
         const nombre = val('#f-nombre');
         if (!nombre) { toast('Falta el nombre', 'bad'); return true; }
@@ -139,7 +149,7 @@ export async function render(v, rt, salio) {
         item.permiso = c.permiso || hoyLocal();
         const antes = lista.slice();
         if (nuevo) lista.push(item); else lista[i] = item;
-        if (!(await guardar(nuevo ? `${nombre} agregado` : 'Guardado'))) { lista = antes; return true; }
+        if (!(await guardar(nuevo ? `${nombre} agregado` : 'Guardado'))) { lista = antes; pintar(); return true; }
         pintar();
         return false;
       } }],
@@ -151,9 +161,11 @@ export async function render(v, rt, salio) {
       const f = e.target.files[0]; if (!f) return;
       if (f.size > 8 * 1024 * 1024) { toast('La imagen pesa más de 8 MB', 'bad'); return; }
       raiz.querySelector('#f-prev').innerHTML = '<span class="chico tenue">Subiendo…</span>';
-      try { logo = await subirLogo(f); toast('Logo listo: se guarda al tocar ' + (nuevo ? 'Agregar' : 'Guardar'), 'ok', 4000); }
-      catch (err) { toast('No se pudo subir el logo: ' + err.message, 'bad'); }
-      prev();
+      subiendo = subirLogo(f)
+        .then(url => { logo = url; toast('Logo listo: se guarda al tocar ' + (nuevo ? 'Agregar' : 'Guardar'), 'ok', 4000); })
+        .catch(err => { toast('No se pudo subir el logo: ' + err.message, 'bad'); })
+        .finally(() => { subiendo = null; if (raiz.isConnected) prev(); });
+      await subiendo;
     };
   };
 
