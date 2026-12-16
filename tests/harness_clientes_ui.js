@@ -162,6 +162,12 @@ const server = http.createServer((req, res) => {
   await page.click('[data-edit="4"]'); await page.setInputFiles('#f-logo', path.join(ASSETS, 'clientes/rodan-inmobiliaria.png'));
   await page.click('.modal-pie .btn.pri'); await page.waitForSelector('.modal', { state: 'detached', timeout: 8000 });
   check('admin: guardar con el logo subiendo lo espera', ultimo()[4].logo === '/assets/uploads/asset_1.png', ultimo()[4].logo);
+  // Guardar con la subida en curso y cerrar la ventana: no se guarda nada
+  const nP3 = puts.length;
+  await page.click('[data-edit="4"]'); await page.fill('#f-rubro', 'NO DEBE GUARDARSE'); await page.setInputFiles('#f-logo', path.join(ASSETS, 'clientes/rodan-inmobiliaria.png'));
+  await page.click('.modal-pie .btn.pri'); await page.keyboard.press('Escape'); await page.waitForTimeout(2000);
+  check('admin: cerrar mientras espera el logo no guarda', puts.length === nP3 && ultimo()[4].rubro !== 'NO DEBE GUARDARSE');
+
   // "Sin logo" con una subida en curso: la subida ya no cuenta
   await page.click('[data-edit="4"]'); await page.setInputFiles('#f-logo', path.join(ASSETS, 'clientes/rodan-inmobiliaria.png'));
   await page.click('#f-sinlogo'); await page.click('.modal-pie .btn.pri'); await page.waitForSelector('.modal', { state: 'detached', timeout: 8000 });

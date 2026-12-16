@@ -131,7 +131,11 @@ export async function render(v, rt, salio) {
         ${nuevo ? html`<label style="display:flex;gap:8px;align-items:flex-start;font-size:13px"><input type="checkbox" id="f-permiso" style="margin-top:3px"> El cliente dio permiso para aparecer en el sitio (por escrito: WhatsApp o correo).</label>` : ''}
       </div>`,
       botones: [{ texto: 'Cancelar' }, { texto: nuevo ? 'Agregar' : 'Guardar', clase: 'pri', accion: async (cerrar, rz) => {
-        if (subiendo) { toast('Esperando que termine de subir el logo…', '', 3000); await subiendo; }
+        if (subiendo) {
+          toast('Esperando que termine de subir el logo…', '', 3000);
+          await subiendo;
+          if (!rz.isConnected) return false;   // cerraron la ventana mientras esperaba: no se guarda nada
+        }
         if (ocupado) { toast('Esperá un segundo: se está guardando otro cambio', 'bad'); return true; }
         const val = (id) => rz.querySelector(id).value.trim();
         const nombre = val('#f-nombre');
