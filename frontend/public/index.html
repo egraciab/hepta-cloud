@@ -174,20 +174,29 @@
     .step h3{font-size:16px;font-weight:700;color:var(--navy);margin-bottom:8px;margin-top:8px}
     .step p{font-size:14px;color:var(--gray-600);line-height:1.7}
 
-    /* CLIENTES QUE CONFÍAN */
+    /* CLIENTES QUE CONFÍAN (carrusel) */
     .clientes{padding:80px 5%;background:#fff}
     .clientes-inner{max-width:1200px;margin:0 auto}
-    .clientes-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:24px;margin-top:8px}
-    .cliente-card{flex:1 1 300px;max-width:380px;display:flex;flex-direction:column;background:var(--gray-50);border:1px solid var(--gray-200);border-radius:var(--radius-lg);padding:24px}
-    .cliente-head{display:flex;align-items:center;gap:14px}
-    .cliente-logo{width:56px;height:56px;border-radius:var(--radius-md);background:#fff;border:1px solid var(--gray-200);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0}
-    .cliente-logo img{max-width:100%;max-height:100%;object-fit:contain;padding:6px}
-    .cliente-logo span{font-weight:700;color:var(--blue);font-size:18px}
-    .cliente-nombre{font-size:16px;font-weight:700;color:var(--navy);text-decoration:none}
+    .clientes-cab{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+    .clientes-flechas{display:flex;gap:8px;margin-bottom:12px}
+    .clientes-flechas[hidden]{display:none}
+    .clientes-flechas button{width:40px;height:40px;border-radius:50%;border:1px solid var(--gray-200);background:#fff;color:var(--navy);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.2s}
+    .clientes-flechas button:hover{border-color:var(--blue);color:var(--blue)}
+    .clientes-track{display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:8px 2px 16px;margin-top:8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+    .clientes-track::-webkit-scrollbar{display:none}
+    .cliente-card{flex:0 0 260px;scroll-snap-align:start;display:flex;flex-direction:column;background:var(--gray-50);border:1px solid var(--gray-200);border-radius:var(--radius-lg);padding:20px;transition:.2s}
+    .cliente-card.con-frase{flex-basis:340px}
+    .cliente-card:hover{border-color:var(--blue-mid);box-shadow:0 6px 20px rgba(13,31,92,.08)}
+    .cliente-logo{height:110px;border-radius:var(--radius-md);background:#fff;border:1px solid var(--gray-200);display:flex;align-items:center;justify-content:center;overflow:hidden;padding:12px}
+    .cliente-logo img{max-width:100%;max-height:100%;object-fit:contain}
+    .cliente-logo span{font-weight:700;color:var(--blue);font-size:28px;letter-spacing:1px}
+    .cliente-nombre{display:block;margin-top:14px;font-size:15px;font-weight:700;color:var(--navy);text-decoration:none}
     a.cliente-nombre:hover{color:var(--blue)}
-    .cliente-rubro{font-size:13px;color:var(--gray-600)}
-    .cliente-frase{margin-top:18px;font-size:15px;line-height:1.7;color:var(--gray-800);font-style:italic}
-    .cliente-autor{margin-top:10px;font-size:13px;color:var(--gray-600)}
+    a.cliente-nombre::after{content:" ↗";font-weight:400;color:var(--gray-400)}
+    .cliente-rubro{font-size:13px;color:var(--gray-600);margin-top:2px}
+    .cliente-frase{margin-top:14px;font-size:14px;line-height:1.65;color:var(--gray-800);font-style:italic}
+    .cliente-autor{margin-top:8px;font-size:13px;color:var(--gray-600)}
+    @media(max-width:600px){.cliente-card{flex-basis:78%}.cliente-card.con-frase{flex-basis:86%}}
 
     /* RETOPA */
     .retopa-band{padding:48px 5%;background:#fff;border-top:1px solid var(--gray-200);border-bottom:1px solid var(--gray-200)}
@@ -525,13 +534,21 @@
   </div>
 </section>
 
-<!-- CLIENTES QUE CONFÍAN (se arma con clientes_json; vacío = no se muestra) -->
+<!-- CLIENTES QUE CONFÍAN (se arma con clientes_json desde Admin v2 → Clientes en el sitio; vacío = no se muestra) -->
 <section class="clientes" id="clientes" hidden>
   <div class="clientes-inner">
-    <div class="section-label">Clientes</div>
-    <div class="section-title" id="clientes-title">Clientes que ya confían en nosotros</div>
-    <div class="section-sub" id="clientes-subtitle">Empresas paraguayas que ya trabajan con Hepta Cloud todos los días.</div>
-    <div class="clientes-grid" id="clientes-grid"></div>
+    <div class="clientes-cab">
+      <div>
+        <div class="section-label">Clientes</div>
+        <div class="section-title" id="clientes-title">Clientes que ya confían en nosotros</div>
+        <div class="section-sub" id="clientes-subtitle">Empresas paraguayas que ya trabajan con Hepta Cloud todos los días.</div>
+      </div>
+      <div class="clientes-flechas" id="clientes-flechas" hidden>
+        <button type="button" id="clientes-ant" aria-label="Clientes anteriores">‹</button>
+        <button type="button" id="clientes-sig" aria-label="Más clientes">›</button>
+      </div>
+    </div>
+    <div class="clientes-track" id="clientes-grid" role="region" aria-label="Clientes de Hepta Cloud" tabindex="0"></div>
   </div>
 </section>
 
@@ -800,35 +817,63 @@ function renderServices(services) {
 let PLANES = [];
 let CFG = {};
 
-// ── Clientes que confían ──
-// Lista en "clientes_json" (Admin → Configuración): nombre, rubro, logo, url, frase, autor. Solo clientes que dieron
-// permiso. Vacía o inválida: la sección no se muestra.
+// ── Clientes que confían (carrusel) ──
+// Lista en "clientes_json" (Admin v2 → Clientes en el sitio): nombre, rubro, logo, url, frase, autor, oculto.
+// Solo clientes que dieron permiso. Vacía o inválida: la sección no se muestra. Avanza sola cada 4 s (salvo con
+// "menos movimiento"), se detiene al pasar el mouse, al tocarla o con el foco adentro.
+let clientesTimer = null;
 function renderClientes() {
   let lista = [];
-  try { const a = JSON.parse(CFG.clientes_json || '[]'); if (Array.isArray(a)) lista = a.filter(c => c && c.nombre); } catch (e) { /* sin sección */ }
+  try { const a = JSON.parse(CFG.clientes_json || '[]'); if (Array.isArray(a)) lista = a.filter(c => c && c.nombre && !c.oculto); } catch (e) { /* sin sección */ }
   const sec = $m('clientes');
   if (!sec) return;
   if (!lista.length) { sec.hidden = true; return; }
   if (CFG.clientes_title) $m('clientes-title').textContent = CFG.clientes_title;
   if (CFG.clientes_subtitle) $m('clientes-subtitle').textContent = CFG.clientes_subtitle;
-  const seguro = u => /^(https:\/\/|\/)/.test(String(u || '')) ? u : '';
+  const seguro = u => /^(https:\/\/|\/(?!\/))/.test(String(u || '')) ? u : '';
   const iniciales = n => String(n).split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase();
-  $m('clientes-grid').innerHTML = lista.map(c => {
+  const track = $m('clientes-grid');
+  track.innerHTML = lista.map(c => {
     const logo = seguro(c.logo), url = seguro(c.url);
     const nombre = url
       ? `<a class="cliente-nombre" href="${escH(url)}" target="_blank" rel="noopener">${escH(c.nombre)}</a>`
       : `<div class="cliente-nombre">${escH(c.nombre)}</div>`;
     return `
-    <div class="cliente-card">
-      <div class="cliente-head">
-        <div class="cliente-logo">${logo ? `<img src="${escH(logo)}" alt="Logo de ${escH(c.nombre)}" loading="lazy"/>` : `<span>${escH(iniciales(c.nombre))}</span>`}</div>
-        <div>${nombre}${c.rubro ? `<div class="cliente-rubro">${escH(c.rubro)}</div>` : ''}</div>
-      </div>
+    <div class="cliente-card${c.frase ? ' con-frase' : ''}">
+      <div class="cliente-logo">${logo ? `<img src="${escH(logo)}" alt="Logo de ${escH(c.nombre)}" loading="lazy"/>` : `<span>${escH(iniciales(c.nombre))}</span>`}</div>
+      ${nombre}${c.rubro ? `<div class="cliente-rubro">${escH(c.rubro)}</div>` : ''}
       ${c.frase ? `<div class="cliente-frase">“${escH(c.frase)}”</div>` : ''}
-      ${c.autor ? `<div class="cliente-autor">— ${escH(c.autor)}</div>` : ''}
+      ${c.frase && c.autor ? `<div class="cliente-autor">— ${escH(c.autor)}</div>` : ''}
     </div>`;
   }).join('');
   sec.hidden = false;
+
+  const paso = () => { const c = track.querySelector('.cliente-card'); return c ? c.getBoundingClientRect().width + 20 : 280; };
+  const alFinal = () => track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
+  const mover = dir => {
+    if (dir > 0 && alFinal()) track.scrollTo({ left: 0 });
+    else if (dir < 0 && track.scrollLeft <= 4) track.scrollTo({ left: track.scrollWidth });
+    else track.scrollBy({ left: dir * paso() });
+  };
+  const flechas = () => { $m('clientes-flechas').hidden = track.scrollWidth <= track.clientWidth + 4; };
+  flechas();
+  window.addEventListener('resize', flechas);
+  $m('clientes-ant').onclick = () => { mover(-1); };
+  $m('clientes-sig').onclick = () => { mover(1); };
+
+  let quieto = false;
+  const parar = () => { quieto = true; }, seguir = () => { quieto = false; };
+  track.addEventListener('mouseenter', parar); track.addEventListener('mouseleave', seguir);
+  track.addEventListener('focusin', parar); track.addEventListener('focusout', seguir);
+  track.addEventListener('touchstart', () => { quieto = true; setTimeout(seguir, 8000); }, { passive: true });
+  const calma = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  clearInterval(clientesTimer);
+  if (!calma) clientesTimer = setInterval(() => {
+    if (quieto || document.hidden || track.scrollWidth <= track.clientWidth + 4) return;
+    const r = sec.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > innerHeight) return;     // no se mueve mientras no se ve
+    mover(1);
+  }, 4000);
 }
 
 // ── Adicionales (correo, nube, dominio) ──
