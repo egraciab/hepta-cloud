@@ -267,6 +267,11 @@
               <div class="form-group"><label class="form-label">Lugares de fundador que quedan</label><input class="form-input" type="number" min="0" max="10" id="cfg-fundadores_restantes" placeholder="10"/><div class="form-hint">Se muestra en "Sumá a tu plan". Con 0 o vacío, la puesta en marcha de los adicionales se muestra con su precio.</div></div>
               <div class="form-group"><label class="form-label">Adicionales del sitio (JSON, opcional)</label><textarea class="form-input" id="cfg-adicionales_json" rows="3" placeholder='Vacío = los de fábrica (Mail, Drive, Dominio)'></textarea><div class="form-hint">Lista con id, nombre, desc, precio, unidad y setup. Los id que entiende el formulario: mail, drive, dominio.</div></div>
             </div>
+            <div class="form-group"><label class="form-label">Clientes que confían en nosotros (JSON, opcional)</label><textarea class="form-input" id="cfg-clientes_json" rows="4" placeholder='[{"nombre":"Estudio Elena Prono","rubro":"Estudio contable","logo":"/assets/clientes/elena-prono.png","url":"https://elenaprono.com.py","frase":"…","autor":"Elena Prono"}]'></textarea><div class="form-hint">Lista con nombre, rubro, logo, url, frase y autor (solo nombre es obligatorio). <strong>Solo clientes que dieron permiso.</strong> Vacío: la sección no se muestra en el sitio.</div></div>
+            <div class="grid-2">
+              <div class="form-group"><label class="form-label">Título de la sección de clientes</label><input class="form-input" id="cfg-clientes_title" placeholder="Clientes que ya confían en nosotros"/></div>
+              <div class="form-group"><label class="form-label">Subtítulo de la sección de clientes</label><input class="form-input" id="cfg-clientes_subtitle" placeholder="Empresas paraguayas que ya trabajan con Hepta Cloud todos los días."/></div>
+            </div>
             <div class="form-group"><label class="form-label">Mensaje WhatsApp predeterminado</label><input class="form-input" id="cfg-whatsapp_message"/></div>
             <div class="form-group"><label class="form-label">Enlace de mensaje WhatsApp Business</label><input class="form-input" id="cfg-wa_business_link" placeholder="https://wa.me/message/XXXXXXXXXXXX"/><div class="form-hint">Usado por el botón "Consultanos" del Plan Empresa (modal de planes en HC y RetoPA). Si lo dejás vacío, se usa el número de WhatsApp con texto prellenado.</div></div>
           </div>
@@ -1227,7 +1232,7 @@ const cfgKeys=[
   'retopa_label','retopa_text','retopa_pill_name','retopa_pill_sub','retopa_url','retopa_logo_url',
   'footer_link1_label','footer_link1_url','footer_link2_label','footer_link2_url',
   'footer_link3_label','footer_link3_url','footer_group_label','footer_group_url',
-  'hero_panel_image','btn_primary_url','dns_proxy_host','dominio_propio_lb','fundadores_restantes','adicionales_json','certbot_email','wa_business_link','odoo_erp_crm_enabled','odoo_erp_crm_company_id','odoo_erp_crm_team_id','odoo_erp_crm_user_id'
+  'hero_panel_image','btn_primary_url','dns_proxy_host','dominio_propio_lb','fundadores_restantes','adicionales_json','clientes_json','clientes_title','clientes_subtitle','certbot_email','wa_business_link','odoo_erp_crm_enabled','odoo_erp_crm_company_id','odoo_erp_crm_team_id','odoo_erp_crm_user_id'
 ];
 
 async function loadGeneral(){
@@ -1254,6 +1259,10 @@ async function saveGeneral(){
   if(updates.adicionales_json&&updates.adicionales_json.trim()){
     try{ if(!Array.isArray(JSON.parse(updates.adicionales_json))) throw new Error('no es una lista'); }
     catch(e){ showAlert('general-err','error','Adicionales del sitio: el JSON no es válido ('+e.message+'). No se guardó nada.'); return; }
+  }
+  if(updates.clientes_json&&updates.clientes_json.trim()){
+    try{ const l=JSON.parse(updates.clientes_json); if(!Array.isArray(l)) throw new Error('no es una lista'); if(l.some(c=>!c||!c.nombre)) throw new Error('a un cliente le falta el nombre'); }
+    catch(e){ showAlert('general-err','error','Clientes que confían: el JSON no es válido ('+e.message+'). No se guardó nada.'); return; }
   }
   const retopa=document.getElementById('cfg-retopa_show_check');
   if(retopa) updates.retopa_show=retopa.checked?'true':'false';

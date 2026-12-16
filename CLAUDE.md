@@ -225,4 +225,8 @@ CNAME con proxy a nuestro balanceador desde otra cuenta de Cloudflare da error 1
   Aurora (tienda demo)", "Ver la demo: …"). **Capturas**: `frontend/assets/rubros/demo-<slug>.jpg`, 1200x750, se actualizan a mano (campo
   `vivo` de `tools/rubros/build.js`: `real`, `dom`, `alt`, `nota`). Falta: que los sitios de Aurora y Brisa (tenants de Odoo) digan ellos
   mismos que son una demostración. Pruebas: `harness_rubros.js` (36) y `harness_seo.js` (14).
-
+- 2026-12-16 — **Clientes que ya confían en nosotros** (pedido de Steve): sección de la portada entre "Proceso" y la franja de
+  RetoPA, con tarjetas (logo, nombre con enlace a su sitio, rubro, frase y autor). Se arma con `site_config.clientes_json`
+  (Admin → Configuración → General; también `clientes_title` y `clientes_subtitle`), sin deploy; vacía, la sección no se ve.
+  **Solo clientes que dieron permiso por escrito.** Logos en `frontend/assets/clientes/` (o cualquier `https://`); sin logo,
+  las iniciales. Datos escapados y enlaces solo `https://` o rutas propias. De paso, el pie ya no desborda a 360 px.

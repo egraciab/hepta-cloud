@@ -174,6 +174,21 @@
     .step h3{font-size:16px;font-weight:700;color:var(--navy);margin-bottom:8px;margin-top:8px}
     .step p{font-size:14px;color:var(--gray-600);line-height:1.7}
 
+    /* CLIENTES QUE CONFÍAN */
+    .clientes{padding:80px 5%;background:#fff}
+    .clientes-inner{max-width:1200px;margin:0 auto}
+    .clientes-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:24px;margin-top:8px}
+    .cliente-card{flex:1 1 300px;max-width:380px;display:flex;flex-direction:column;background:var(--gray-50);border:1px solid var(--gray-200);border-radius:var(--radius-lg);padding:24px}
+    .cliente-head{display:flex;align-items:center;gap:14px}
+    .cliente-logo{width:56px;height:56px;border-radius:var(--radius-md);background:#fff;border:1px solid var(--gray-200);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0}
+    .cliente-logo img{max-width:100%;max-height:100%;object-fit:contain;padding:6px}
+    .cliente-logo span{font-weight:700;color:var(--blue);font-size:18px}
+    .cliente-nombre{font-size:16px;font-weight:700;color:var(--navy);text-decoration:none}
+    a.cliente-nombre:hover{color:var(--blue)}
+    .cliente-rubro{font-size:13px;color:var(--gray-600)}
+    .cliente-frase{margin-top:18px;font-size:15px;line-height:1.7;color:var(--gray-800);font-style:italic}
+    .cliente-autor{margin-top:10px;font-size:13px;color:var(--gray-600)}
+
     /* RETOPA */
     .retopa-band{padding:48px 5%;background:#fff;border-top:1px solid var(--gray-200);border-bottom:1px solid var(--gray-200)}
     .retopa-inner{max-width:1200px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:32px}
@@ -199,7 +214,7 @@
     footer{background:var(--gray-100);border-top:1px solid var(--gray-200);padding:32px 5%}
     .footer-inner{max-width:1200px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px}
     .footer-copy{font-size:13px;color:var(--gray-600);margin-top:6px}
-    .footer-links{display:flex;gap:24px}
+    .footer-links{display:flex;flex-wrap:wrap;gap:12px 24px}
     .footer-links a{font-size:13px;color:var(--gray-600);text-decoration:none;transition:color .2s}
     .footer-links a:hover{color:var(--blue)}
     .footer-group{font-size:12px;color:var(--gray-400)}
@@ -510,6 +525,16 @@
   </div>
 </section>
 
+<!-- CLIENTES QUE CONFÍAN (se arma con clientes_json; vacío = no se muestra) -->
+<section class="clientes" id="clientes" hidden>
+  <div class="clientes-inner">
+    <div class="section-label">Clientes</div>
+    <div class="section-title" id="clientes-title">Clientes que ya confían en nosotros</div>
+    <div class="section-sub" id="clientes-subtitle">Empresas paraguayas que ya trabajan con Hepta Cloud todos los días.</div>
+    <div class="clientes-grid" id="clientes-grid"></div>
+  </div>
+</section>
+
 <!-- RETOPA -->
 <div class="retopa-band" id="retopa-band">
   <div class="retopa-inner">
@@ -628,7 +653,7 @@ async function loadAll() {
 
     // Config
     if (cfg.success) { CFG = cfg.data; applyConfig(cfg.data); }
-    renderAdicionales();
+    renderAdicionales(); renderClientes();
     // Services
     if (svc.success) renderServices(svc.data);
     // Plans
@@ -639,7 +664,7 @@ async function loadAll() {
     document.getElementById('pain-grid').innerHTML = '';
     document.getElementById('solutions-grid').innerHTML = '';
     document.getElementById('plans-grid').innerHTML = '';
-    renderAdicionales();
+    renderAdicionales(); renderClientes();
   }
 }
 
@@ -774,6 +799,37 @@ function renderServices(services) {
 
 let PLANES = [];
 let CFG = {};
+
+// ── Clientes que confían ──
+// Lista en "clientes_json" (Admin → Configuración): nombre, rubro, logo, url, frase, autor. Solo clientes que dieron
+// permiso. Vacía o inválida: la sección no se muestra.
+function renderClientes() {
+  let lista = [];
+  try { const a = JSON.parse(CFG.clientes_json || '[]'); if (Array.isArray(a)) lista = a.filter(c => c && c.nombre); } catch (e) { /* sin sección */ }
+  const sec = $m('clientes');
+  if (!sec) return;
+  if (!lista.length) { sec.hidden = true; return; }
+  if (CFG.clientes_title) $m('clientes-title').textContent = CFG.clientes_title;
+  if (CFG.clientes_subtitle) $m('clientes-subtitle').textContent = CFG.clientes_subtitle;
+  const seguro = u => /^(https:\/\/|\/)/.test(String(u || '')) ? u : '';
+  const iniciales = n => String(n).split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase();
+  $m('clientes-grid').innerHTML = lista.map(c => {
+    const logo = seguro(c.logo), url = seguro(c.url);
+    const nombre = url
+      ? `<a class="cliente-nombre" href="${escH(url)}" target="_blank" rel="noopener">${escH(c.nombre)}</a>`
+      : `<div class="cliente-nombre">${escH(c.nombre)}</div>`;
+    return `
+    <div class="cliente-card">
+      <div class="cliente-head">
+        <div class="cliente-logo">${logo ? `<img src="${escH(logo)}" alt="Logo de ${escH(c.nombre)}" loading="lazy"/>` : `<span>${escH(iniciales(c.nombre))}</span>`}</div>
+        <div>${nombre}${c.rubro ? `<div class="cliente-rubro">${escH(c.rubro)}</div>` : ''}</div>
+      </div>
+      ${c.frase ? `<div class="cliente-frase">“${escH(c.frase)}”</div>` : ''}
+      ${c.autor ? `<div class="cliente-autor">— ${escH(c.autor)}</div>` : ''}
+    </div>`;
+  }).join('');
+  sec.hidden = false;
+}
 
 // ── Adicionales (correo, nube, dominio) ──
 // Los textos y precios salen de acá; desde el Admin se pueden reemplazar con "adicionales_json" (la misma forma) y
