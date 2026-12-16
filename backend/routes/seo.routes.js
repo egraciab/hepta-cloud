@@ -49,6 +49,7 @@ router.get('/sitemap.xml', async (req, res) => {
   } catch (e) { /* sin base: igual sale el mapa, con la fecha de hoy */ }
   const urls = [
     { loc: SITIO + '/', lastmod: dia(planes), prioridad: '1.0' },
+    { loc: SITIO + '/planes', lastmod: dia(planes), prioridad: '0.9' },
     // Páginas de rubro publicadas (las de borrador no; ver rubros.routes.js)
     ...(await rubrosPublicados()).map((r, i) => ({ loc: SITIO + '/rubros' + (r ? '/' + r.slug : ''), lastmod: dia(rubrosFecha()), prioridad: r ? '0.8' : '0.9' })),
     { loc: SITIO + '/terminos', lastmod: dia(legales.terminos), prioridad: '0.3' },
@@ -87,7 +88,7 @@ async function datosEstructurados() {
       itemListElement: planes.map(p => ({
         '@type': 'Offer',
         itemOffered: { '@type': 'Service', name: 'Hepta Cloud · ' + p.name, ...(p.description ? { description: String(p.description).slice(0, 300) } : {}) },
-        price: String(Number(p.price)), priceCurrency: 'PYG', url: SITIO + '/#planes',
+        price: String(Number(p.price)), priceCurrency: 'PYG', url: SITIO + '/planes',
         priceSpecification: { '@type': 'UnitPriceSpecification', price: String(Number(p.price)), priceCurrency: 'PYG', unitCode: 'MON', valueAddedTaxIncluded: true },
       })),
     };
@@ -98,9 +99,34 @@ async function datosEstructurados() {
   return '<script type="application/ld+json">' + JSON.stringify(grafo).replace(/</g, '\\u003c') + '</script>\n';
 }
 
-router.get(['/', '/index.html'], async (req, res, next) => {
+// ── La portada y /planes salen del mismo HTML ──
+// Lo marcado <!--@portada-->…<!--/@portada--> va solo en la portada y <!--@planes-->…<!--/@planes--> solo en /planes.
+// /planes lleva su propio título, descripción y canonical (el JS del sitio no los pisa ahí).
+const PLANES_META = {
+  titulo: 'Planes y precios — Hepta Cloud',
+  descripcion: 'Planes de Hepta Cloud en guaraníes, con IVA incluido: Despegue, Crecimiento y Empresa, más correo, nube y dominio con tu marca. Implementación, capacitación y soporte local.',
+};
+const escAttr = (t) => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+function armarPagina(html, pagina) {
+  const otra = pagina === 'planes' ? 'portada' : 'planes';
+  let h = html.replace(new RegExp(`<!--@${otra}-->[\\s\\S]*?<!--\\/@${otra}-->`, 'g'), '');
+  if (pagina === 'planes') {
+    const t = escAttr(PLANES_META.titulo), d = escAttr(PLANES_META.descripcion);
+    h = h.replace(/<title id="meta-title">[^<]*<\/title>/, `<title id="meta-title">${t}</title>`)
+      .replace(/(<meta name="description" id="meta-desc" content=")[^"]*"/, `$1${d}"`)
+      .replace(/(<meta property="og:title" id="og-title" content=")[^"]*"/, `$1${t}"`)
+      .replace(/(<meta property="og:description" id="og-desc" content=")[^"]*"/, `$1${d}"`)
+      .replace('<link rel="canonical" href="https://cloud.hepta.com.py/"/>', `<link rel="canonical" href="${SITIO}/planes"/>`)
+      .replace('<meta property="og:url" content="https://cloud.hepta.com.py/"/>', `<meta property="og:url" content="${SITIO}/planes"/>`)
+      .replace('<body>', '<body class="pagina-planes">');
+  }
+  return h;
+}
+
+router.get(['/', '/index.html', '/planes'], async (req, res, next) => {
   try {
-    const html = portadaHtml();
+    const pagina = req.path.startsWith('/planes') ? 'planes' : 'portada';
+    const html = armarPagina(portadaHtml(), pagina);
     const ld = await datosEstructurados();
     res.type('html').set('Cache-Control', 'no-cache').send(html.replace('</head>', ld + '</head>'));
   } catch (e) { next(); }
@@ -115,4 +141,4 @@ function noEncontrada(req, res) {
   res.sendFile(NO_ENCONTRADA, err => { if (err && !res.headersSent) res.type('text/plain').send('No encontrada'); });
 }
 
-module.exports = { router, noEncontrada };
+module.exports = { router, noEncontrada, armarPagina };

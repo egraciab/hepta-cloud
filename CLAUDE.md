@@ -238,3 +238,14 @@ CNAME con proxy a nuestro balanceador desde otra cuenta de Cloudflare da error 1
   en `site_config.clientes_json`. El campo JSON del Admin actual se sacó (lleva a esta pantalla). Carga inicial con los cinco
   clientes del 16-dic: `sql/2026-12-16_clientes_confian.sql` (no pisa una lista ya cargada); logos en `frontend/assets/clientes/`.
   Prueba: `tests/harness_clientes_ui.js` (33, Playwright, sitio y Admin con la API simulada).
+- 2026-12-16 — **Portada más completa y página `/planes`** (pedido de Steve). **Problemas**: dos columnas (a la izquierda el título y
+  un recuadro "Hepta Cloud resuelve todo esto" con diagnóstico gratis; a la derecha las tarjetas) y cada problema cierra con
+  **"Con Hepta Cloud: …"** (`services.remedy`). **Soluciones**: grilla en bloques, las destacadas primero y más grandes, cada una con
+  sus **puntos clave** (`services.features`) y cuatro sellos debajo (Odoo 19, SIFEN, alojado en Paraguay, soporte local). Los dos
+  campos nuevos se editan en Admin → Contenido del sitio; `sql/2026-12-16_problemas_y_soluciones.sql` agrega las columnas y completa
+  solo lo vacío. **Pasos** con ícono por fase (lupa, engranaje, cohete) y etiqueta. **Planes**: la portada muestra un resumen (precio
+  de cada plan) que lleva a **`/planes`**, la página con los planes completos, los adicionales, "qué incluye", los pasos y los
+  clientes. Las dos salen del mismo `index.html`: `seo.routes.js` (`armarPagina`) saca lo marcado `<!--@portada-->` u `<!--@planes-->`
+  y en `/planes` pone su título, descripción y canonical (el JS no los pisa ahí). `/planes` está en el sitemap y las ofertas de los
+  datos estructurados apuntan ahí; `/#planes` sigue llevando al resumen. Prueba: `tests/harness_portada_ui.js` (23, Playwright, con
+  el router real); `harness_seo.js` (14) y `harness_clientes_ui.js` (33) actualizados.

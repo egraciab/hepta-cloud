@@ -213,14 +213,17 @@ router.get('/services', async (req, res) => {
   } catch (err) { res.status(500).json({ success: false, error: 'Error interno' }); }
 });
 
+// remedy (problemas: cómo lo resuelve Hepta Cloud) y features (soluciones: puntos clave, lista de textos);
+// columnas de sql/2026-12-16_problemas_y_soluciones.sql
+const svcPuntos = (v) => JSON.stringify((Array.isArray(v) ? v : []).map(t => String(t).trim()).filter(Boolean).slice(0, 8));
 router.post('/services', async (req, res) => {
-  const { type, title, description, icon_svg, is_featured, sort_order, badge_text } = req.body;
+  const { type, title, description, icon_svg, is_featured, sort_order, badge_text, remedy, features } = req.body;
   if (!type || !title) return res.status(400).json({ success: false, error: 'Tipo y título requeridos' });
   try {
     const { rows } = await pool.query(
-      `INSERT INTO services (type,title,description,icon_svg,is_featured,sort_order,badge_text)
-       VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
-      [type,title,description||'',icon_svg||'',is_featured||false,sort_order||0,badge_text||null]
+      `INSERT INTO services (type,title,description,icon_svg,is_featured,sort_order,badge_text,remedy,features)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb) RETURNING *`,
+      [type,title,description||'',icon_svg||'',is_featured||false,sort_order||0,badge_text||null,(remedy||'').trim()||null,svcPuntos(features)]
     );
     res.json({ success: true, data: rows[0] });
   } catch (err) { res.status(500).json({ success: false, error: 'Error interno' }); }
@@ -234,9 +237,12 @@ router.put('/services/:id', async (req, res) => {
          title=COALESCE($1,title), description=COALESCE($2,description),
          icon_svg=COALESCE($3,icon_svg), is_featured=COALESCE($4,is_featured),
          is_active=COALESCE($5,is_active), sort_order=COALESCE($6,sort_order),
-         badge_text=$7, updated_at=NOW()
+         badge_text=$7,
+         remedy=CASE WHEN $9::boolean THEN $10 ELSE remedy END,
+         features=CASE WHEN $11::boolean THEN $12::jsonb ELSE features END, updated_at=NOW()
        WHERE id=$8 RETURNING *`,
-      [title||null,description||null,icon_svg||null,is_featured??null,is_active??null,sort_order??null,badge_text||null,req.params.id]
+      [title||null,description||null,icon_svg||null,is_featured??null,is_active??null,sort_order??null,badge_text||null,req.params.id,
+       'remedy' in req.body, (String(req.body.remedy || '').trim()) || null, 'features' in req.body, svcPuntos(req.body.features)]
     );
     if (!rows[0]) return res.status(404).json({ success: false, error: 'Servicio no encontrado' });
     res.json({ success: true, data: rows[0] });

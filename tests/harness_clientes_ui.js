@@ -69,6 +69,7 @@ const server = http.createServer((req, res) => {
     { nombre: 'Con <b>frase</b>', url: 'javascript:alert(1)', logo: '//malo.com/x.png', frase: 'Ahora todo está <i>ordenado</i>.', autor: 'Fulana, gerente' }]) };
   ({ ctx, page, errs } = await nuevo(1280));
   await page.goto(base + '/'); await page.waitForSelector('.cliente-card');
+  await page.evaluate(() => document.getElementById('clientes').scrollIntoView());   // los logos cargan al verse
   await page.waitForFunction(() => [...document.querySelectorAll('.cliente-logo img')].every(i => i.complete));
   let d = await page.evaluate(() => ({
     visible: !document.getElementById('clientes').hidden,
