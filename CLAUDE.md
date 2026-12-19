@@ -249,3 +249,4 @@ CNAME con proxy a nuestro balanceador desde otra cuenta de Cloudflare da error 1
   y en `/planes` pone su título, descripción y canonical (el JS no los pisa ahí). `/planes` está en el sitemap y las ofertas de los
   datos estructurados apuntan ahí; `/#planes` sigue llevando al resumen. Prueba: `tests/harness_portada_ui.js` (24, Playwright, con
   el router real); `harness_seo.js` (14) y `harness_clientes_ui.js` (33) actualizados.
+- 2026-12-19 — **Rubros → Boutiques: «Lo que ves vos» se entiende** (pedido de Steve: la maqueta era un rectángulo beige con una mancha). Ahora es la caja: vendedora, ticket con dos prendas (talle y color), el cupón de cumpleaños, el total y lo que queda del vestido por talle, en el local y en la web. `tools/rubros/build.js` (mock de `boutiques`) y `rubros.css` (`.bqv`, `.bqd`, `.bqs`). Sin scroll horizontal a 380 px. `harness_rubros.js` (36).
