@@ -74,6 +74,15 @@ const check = (n, c, x = '') => { (c ? pass++ : fail++); console.log((c ? 'PASS 
     const img = path.join(__dirname, '..', 'frontend', 'assets', 'rubros', `demo-${slug}.jpg`);
     check(`la captura de ${slug} está en assets y pesa menos de 200 KB`, fs.existsSync(img) && fs.statSync(img).size < 200 * 1024);
   }
+  // ── Índice: cada tarjeta con su imagen ──
+  r = await pedir('/rubros');
+  for (const slug of ['tiendas', 'boutiques', 'peluquerias-y-spa', 'profesionales']) {
+    const img = path.join(__dirname, '..', 'frontend', 'assets', 'rubros', `hub-${slug}.jpg`);
+    const m = r.body.match(new RegExp(`<img src="/assets/rubros/hub-${slug}\\.jpg\\?v=[0-9a-f]{8}" alt="[^"]{10,}" width="800" height="500" loading="lazy"`));
+    check(`/rubros: la tarjeta de ${slug} lleva su imagen (con alt y medidas) y el archivo pesa menos de 120 KB`, !!m && fs.existsSync(img) && fs.statSync(img).size < 120 * 1024);
+  }
+  check('/rubros: la imagen del borrador no sale en el índice', !/hub-gastronomia/.test(r.body));
+  check('/rubros: la etiqueta dice qué es cada imagen (tienda real, demo, maqueta)', /class="hubt">Tienda real</.test(r.body) && /class="hubt">Demo en vivo</.test(r.body) && /class="hubt">Así se ve</.test(r.body));
   check('rubros.js está en assets y respeta "menos movimiento"', /prefers-reduced-motion/.test(fs.readFileSync(path.join(__dirname, '..', 'frontend', 'assets', 'rubros', 'rubros.js'), 'utf8')));
   r = await pedir('/rubros');
   check('/rubros: las demos se anuncian como demo y HEPTA Store no', /Ver la demo:<\/?[^>]*>?\s*Aurora Boutique|Ver la demo: Aurora Boutique/.test(r.body) && /Ver HEPTA Store/.test(r.body));

@@ -313,6 +313,8 @@ const FOOTER = `
 </div><div class="wrap copy">© 2026 HEPTA E.A.S. · Precios en guaraníes, IVA incluido.</div></footer>`;
 
 const IMG_V = slug => require('crypto').createHash('md5').update(fs.readFileSync(path.join(RAIZ, 'frontend', 'assets', 'rubros', `demo-${slug}.jpg`))).digest('hex').slice(0, 8);
+// Imagen de cada tarjeta del índice (tools/rubros/imagenes_indice.js): la captura real de la demo o la maqueta del rubro
+const HUB_V = slug => { try { return require('crypto').createHash('md5').update(fs.readFileSync(path.join(RAIZ, 'frontend', 'assets', 'rubros', `hub-${slug}.jpg`))).digest('hex').slice(0, 8); } catch (e) { return '0'; } };
 const JS_V = require('crypto').createHash('md5').update(fs.readFileSync(path.join(RAIZ, 'frontend', 'assets', 'rubros', 'rubros.js'))).digest('hex').slice(0, 8);
 const CSS_V = require('crypto').createHash('md5').update(fs.readFileSync(path.join(RAIZ, 'frontend', 'assets', 'rubros', 'rubros.css'))).digest('hex').slice(0, 8);
 const head = (title, desc, url, og) => `<!doctype html><html lang="es-PY"><head><meta charset="utf-8">
@@ -420,7 +422,9 @@ const hub = () => head('Hepta Cloud para tu rubro | Sistema de gestión con fact
 <h1>No es un sistema genérico.<br><em>Es tu negocio, ya armado.</em></h1>
 <p class="lead">El mismo Hepta Cloud, configurado para lo que tu rubro necesita, con una demo que se parece a tu local y la puesta en marcha hecha por nosotros.</p></div></section>
 <section class="sec"><div class="wrap"><div class="hubg">${R.map(r => `<!--r:${r.slug}-->
-  <a class="hubc" href="/rubros/${r.slug}" style="--acc:${r.color}"><div class="fi">${ico(r.feats[0][0], 26)}</div>
+  <a class="hubc" href="/rubros/${r.slug}" style="--acc:${r.color}">
+  <div class="hubi"><img src="/assets/rubros/hub-${r.slug}.jpg?v=${HUB_V(r.slug)}" alt="${esc(r.vivo ? r.vivo.alt : 'Hepta Cloud para ' + r.menu.toLowerCase() + ': así se ve el sistema')}" width="800" height="500" loading="lazy" decoding="async">
+    <span class="hubt">${r.vivo ? (r.vivo.real ? 'Tienda real' : 'Demo en vivo') : 'Así se ve'}</span><div class="fi">${ico(r.feats[0][0], 22)}</div></div>
   <h3>${r.menu}</h3><p>${r.sub.split('.')[0]}.</p><span class="more">${r.vivo && r.vivo.real ? 'Ver' : 'Ver la demo:'} ${r.demo} ${ico(fa.FaArrowRight, 13)}</span></a><!--/r:${r.slug}-->`).join('')}
 </div><p class="also">¿Tu rubro no está? Hepta Cloud se adapta igual: <a href="${WA('Hola, quiero saber si Hepta Cloud sirve para mi rubro')}">contanos qué hacés</a>.</p></div></section>
 ` + RESPALDO + `
