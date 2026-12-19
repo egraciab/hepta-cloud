@@ -152,6 +152,12 @@ h2 em{color:var(--b3)}
 .hubg{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
 .hubc{display:flex;flex-direction:column;text-decoration:none;border:1px solid var(--line);border-radius:20px;padding:26px;transition:transform .15s,box-shadow .15s;background:#fff}
 .hubc:hover{transform:translateY(-3px);box-shadow:0 18px 40px rgba(0,35,97,.12)}
+.hubc{padding:0;overflow:hidden}.hubc h3{margin:34px 24px 6px}.hubc p{margin:0 24px 16px}.hubc .more{margin:0 24px 24px}
+.hubi{position:relative;aspect-ratio:8/5;background:var(--navy)}
+.hubi img{display:block;width:100%;height:100%;object-fit:cover;object-position:top;border-bottom:1px solid var(--line);transition:transform .35s}
+.hubc:hover .hubi img{transform:scale(1.04)}.hubi{overflow:visible}.hubi img{border-radius:19px 19px 0 0}
+.hubi .fi{position:absolute;left:22px;bottom:-22px;width:46px;height:46px;margin:0;box-shadow:0 0 0 4px #fff}
+.hubt{position:absolute;right:12px;top:12px;background:rgba(0,20,60,.78);color:#fff;font-size:11.5px;font-weight:700;letter-spacing:.4px;padding:5px 10px;border-radius:999px}
 .hubc p{flex:1;margin-bottom:16px}.more{display:inline-flex;align-items:center;gap:7px;font-weight:700;color:var(--b3);font-size:14.5px}
 /* responsive */
 @media (max-width:980px){
