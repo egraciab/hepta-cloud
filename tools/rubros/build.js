@@ -121,18 +121,16 @@ const R = [
     planes: PLANES_RUBRO('Boutique'),
     mock: () => `
       <div class="mk-head"><span>Aurora Boutique · Caja</span><b class="chip ok">En línea</b></div>
-      <div class="bq">
-        <div class="bq-img"></div>
-        <div class="bq-info">
-          <div class="bq-t">Vestido Lino Arena</div><div class="bq-p">Gs 289.000</div>
-          <div class="bq-l">Talle</div>
-          <div class="sizes"><span>S</span><span class="on">M</span><span>L</span><span class="out">XL</span></div>
-          <div class="bq-l">Color</div>
-          <div class="cols"><i style="background:#d9c7a8" class="on"></i><i style="background:#1d1d1f"></i><i style="background:#9b2d3b"></i></div>
-          <div class="stock">Stock: S 2 · <b>M 3</b> · L 1 · XL 0</div>
-        </div>
+      <div class="fe">
+        <div class="fe-row"><span>Vendedora: Sofía</span><b>Ticket 1042</b></div>
+        <div class="fe-line bqv"><span><i style="background:#d9c7a8"></i>Vestido Lino <em>M · Arena</em></span><b>Gs 289.000</b></div>
+        <div class="fe-line bqv"><span><i style="background:#f3ede2"></i>Blusa Seda <em>S · Marfil</em></span><b>Gs 179.000</b></div>
+        <div class="fe-line bqd"><span>${ico(fa.FaGift, 13)} Cupón de cumpleaños −10 %</span><b>−Gs 46.800</b></div>
+        <div class="fe-tot"><span>Total (IVA incluido)</span><b>Gs 421.200</b></div>
+        <div class="bqs"><small>Vestido Lino Arena: lo que queda por talle, en el local y en la web</small>
+          <div><span>S <b>2</b></span><span class="on">M <b>2</b></span><span>L <b>1</b></span><span class="out">XL <b>0</b></span></div></div>
       </div>
-      <div class="toast">${ico(fa.FaShoppingBag, 16)} Nuevo pedido web #1042 · retiro en tienda</div>`,
+      <div class="toast">${ico(fa.FaShoppingBag, 16)} Pedido web #1043 · retira en la tienda</div>`,
   },
   {
     slug: 'peluquerias-y-spa', menu: 'Peluquerías y spa', demo: 'Brisa Estética & Spa', color: '#8A5FBF',
