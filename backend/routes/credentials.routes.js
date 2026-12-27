@@ -20,6 +20,7 @@ const credenciales = require('../config/credenciales');
 
 const DIAS_AVISO = 15;
 const DIAS_VIGENCIA_DEFECTO = 90;
+const MS_PRUEBA = 15000;   // tiempo máximo de una prueba de conexión
 
 const CAMPOS = `id, servicio, entorno, etiqueta, base_url, db_name, usuario,
                 secreto_ultimos4, expira_el, activo, reemplaza_a,
@@ -195,12 +196,14 @@ router.delete('/:id', requireGodmode, async (req, res) => {
     }
     await cliente.query('UPDATE integration_credentials SET reemplaza_a = NULL WHERE reemplaza_a = $1', [fila.id]);
     await cliente.query('DELETE FROM integration_credentials WHERE id = $1', [fila.id]);
-    await cliente.query(
-      `INSERT INTO admin_logs (user_id,action,target,detail) VALUES ($1,'credencial_borrada',$2,$3)`,
-      [req.user.id, `${fila.servicio}/${fila.entorno}`, fila.activo ? 'estaba activa' : 'historial']
-    ).catch(() => {});
     await cliente.query('COMMIT');
     credenciales.invalidar(fila.servicio, fila.entorno);
+    // El rastro va FUERA de la transacción: si este INSERT falla, no puede arrastrar el borrado.
+    // (Dentro, una sentencia fallida deja la transacción abortada y el COMMIT hace ROLLBACK sin avisar.)
+    pool.query(
+      `INSERT INTO admin_logs (user_id,action,target,detail) VALUES ($1,'credencial_borrada',$2,$3)`,
+      [req.user.id, `${fila.servicio}/${fila.entorno}`, fila.activo ? 'estaba activa' : 'historial']
+    ).catch(err => console.error('[admin/credentials DELETE] admin_logs:', err.message));
     res.json({ success: true });
   } catch (err) {
     await cliente.query('ROLLBACK');
@@ -223,7 +226,17 @@ function llamarXmlrpc(baseUrl, ruta, metodo, params) {
     const cliente = url.protocol === 'https:'
       ? xmlrpc.createSecureClient(opts)
       : xmlrpc.createClient(opts);
-    cliente.methodCall(metodo, params, (err, val) => err ? reject(err) : resolve(val));
+    // Sin esto, una URL que no responde (un staging apagado) deja la prueba colgada hasta que el
+    // proxy corta al minuto y el Admin ve un 504 en vez de un mensaje claro.
+    let listo = false;
+    const reloj = setTimeout(() => {
+      if (listo) return; listo = true;
+      reject(Object.assign(new Error(`ETIMEDOUT: ${baseUrl} no respondió en ${MS_PRUEBA / 1000} s`), { code: 'ETIMEDOUT' }));
+    }, MS_PRUEBA);
+    cliente.methodCall(metodo, params, (err, val) => {
+      if (listo) return; listo = true; clearTimeout(reloj);
+      err ? reject(err) : resolve(val);
+    });
   });
 }
 
@@ -278,7 +291,7 @@ async function probarOdoo(cred) {
 
 async function probarWisphub(cred) {
   const url = (cred.base_url || 'https://api.wisphub.net').replace(/\/$/, '') + '/api/clientes/?limit=1';
-  const r = await fetch(url, { headers: { Authorization: `Api-Key ${cred.secreto}` } });
+  const r = await fetch(url, { headers: { Authorization: `Api-Key ${cred.secreto}` }, signal: AbortSignal.timeout(MS_PRUEBA) });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   const datos = await r.json();
   return { total_clientes: datos.count ?? null };
