@@ -147,13 +147,39 @@ async function entrar() {
   });
 }
 
+let logoLoginPedido = false;
 function mostrarLogin(error) {
   document.getElementById('app').hidden = true;
   document.getElementById('login').hidden = false;
   const err = document.getElementById('l-err');
   err.hidden = !error; err.textContent = error || '';
   document.getElementById('l-email').focus();
+  // Logo del sitio en la pantalla de entrada (el endpoint es público; si no hay logo queda la sigla).
+  if (!logoLoginPedido) {
+    logoLoginPedido = true;
+    api('GET', '/site-config', undefined, { silencioso: true }).then(r => {
+      const u = r.success && r.data && r.data.logo_url;
+      if (!u || !/^(\/|https:\/\/)/.test(u)) return;
+      for (const id of ['login-logo', 'login-logo-chico']) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        const img = new Image();
+        img.alt = '';
+        img.onload = () => { el.replaceChildren(img); };   // si no carga, queda la sigla
+        img.src = u;
+      }
+    });
+  }
 }
+document.getElementById('l-ver').addEventListener('click', (e) => {
+  const inp = document.getElementById('l-pass'), b = e.currentTarget;
+  const ver = inp.type === 'password';
+  inp.type = ver ? 'text' : 'password';
+  b.textContent = ver ? 'Ocultar' : 'Ver';
+  b.setAttribute('aria-pressed', String(ver));
+  b.setAttribute('aria-label', ver ? 'Ocultar la contraseña' : 'Mostrar la contraseña');
+  inp.focus();
+});
 
 document.getElementById('login-form').addEventListener('submit', async (e) => {
   e.preventDefault();

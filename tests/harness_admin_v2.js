@@ -27,7 +27,7 @@ CREATE TABLE billing_customers (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), n
 CREATE TABLE account_billing_customers (user_id int, billing_customer_id uuid, rol text);
 CREATE TABLE instances (id serial PRIMARY KEY, user_id int, label text, instance_url text, db_name text, plan text,
   status text, custom_domain text, suspended_at timestamptz, created_at timestamptz DEFAULT now());
-CREATE TABLE integration_credentials (id serial PRIMARY KEY, servicio text, etiqueta text, expira_el date, activo boolean DEFAULT true);
+CREATE TABLE integration_credentials (id serial PRIMARY KEY, servicio text, entorno text DEFAULT 'prod', etiqueta text, expira_el date, activo boolean DEFAULT true);
 CREATE TABLE leads (id serial PRIMARY KEY, full_name text, company_name text, email text, phone text, ruc text,
   status text DEFAULT 'new', plan_slug text, created_at timestamptz DEFAULT now());
 CREATE TABLE payment_requests (id serial PRIMARY KEY, user_id int REFERENCES users(id), plan text, amount numeric, tpago_link text, status text, notes text, created_at timestamptz DEFAULT now());

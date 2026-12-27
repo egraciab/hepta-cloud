@@ -648,12 +648,16 @@
         <div class="card">
           <div class="card-header">
             <div class="card-title">Credenciales de integración</div>
-            <button class="btn btn-primary btn-sm" onclick="openCredModal()">+ Cargar clave</button>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-secondary btn-sm" onclick="purgarCreds(this)" title="Borra las claves inactivas de más de 30 días">Limpiar historial</button>
+              <button class="btn btn-primary btn-sm" onclick="openCredModal()">+ Cargar clave</button>
+            </div>
           </div>
           <div class="card-body" style="padding-bottom:0">
             <div style="font-size:13px;color:var(--gray-600)">
               Claves de API de los sistemas externos. Se guardan cifradas: una vez cargadas no se pueden
               volver a ver, solo reemplazar. Vencimiento por defecto a los 90 días, con aviso 15 días antes.
+              Al rotar, la anterior queda inactiva como historial y se borra sola a los 30 días (o antes, con <em>Eliminar</em>).
             </div>
           </div>
           <div class="table-wrap"><table>
@@ -1871,6 +1875,7 @@ async function loadCredentials(){
       <td style="white-space:nowrap">
         <button class="btn btn-secondary btn-sm" onclick="probarCred(${c.id},this)">Probar</button>
         ${c.activo?`<button class="btn btn-secondary btn-sm" onclick="openCredModal('${c.servicio}','${c.entorno}')">Rotar</button>`:''}
+        <button class="btn btn-secondary btn-sm" style="color:#B42318" onclick="borrarCred(${c.id},this)" title="${c.activo?'Borrar la clave activa: la integración queda sin clave hasta cargar otra':'Borrar del historial'}">Eliminar</button>
       </td>
     </tr>`).join('');
 }
@@ -1930,6 +1935,30 @@ async function probarCred(id,boton){
   }finally{
     if(boton){boton.disabled=false;boton.textContent=original;}
   }
+}
+
+async function borrarCred(id,boton){
+  const c=CREDS.find(x=>x.id===id); if(!c) return;
+  const nombre=`${CRED_SERVICIOS[c.servicio]||c.servicio} (${c.entorno}) ••••${c.secreto_ultimos4||''}`;
+  const msg=c.activo
+    ?`${nombre} está ACTIVA.\n\nSi la borrás, ${CRED_SERVICIOS[c.servicio]||c.servicio} en ${c.entorno} se queda sin clave hasta que cargues otra (vuelve a usar la del .env si la hay).\n\n¿Borrarla igual?`
+    :`¿Borrar ${nombre} del historial?`;
+  if(!confirm(msg)) return;
+  if(boton){boton.disabled=true;boton.innerHTML='<span class="spinner"></span>';}
+  const data=await api('DELETE',`/admin/credentials/${id}${c.activo?'?forzar=1':''}`);
+  if(!data.success){alert(data.error||'No se pudo borrar');if(boton){boton.disabled=false;boton.textContent='Eliminar';}return;}
+  await loadCredentials();
+  cargarAlertasCredenciales();
+}
+
+async function purgarCreds(boton){
+  if(!confirm('Se borran las claves inactivas (ya rotadas) de más de 30 días. Las activas no se tocan.\n\n¿Seguir?')) return;
+  if(boton){boton.disabled=true;}
+  const data=await api('POST','/admin/credentials/purgar');
+  if(boton){boton.disabled=false;}
+  if(!data.success){alert(data.error||'No se pudo limpiar');return;}
+  await loadCredentials();
+  alert(data.data.borradas?`Se borraron ${data.data.borradas} clave(s) del historial.`:'No había claves inactivas de más de 30 días.');
 }
 
 async function cargarAlertasCredenciales(){
