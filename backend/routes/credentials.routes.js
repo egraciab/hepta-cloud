@@ -40,9 +40,28 @@ function conEstado(fila) {
   };
 }
 
+// ── Purga de historial ───────────────────────────────────────
+// Una credencial rotada queda inactiva como historial de qué clave estuvo puesta y hasta
+// cuándo. Pasados DIAS_HISTORIAL ya no sirve para volver atrás (la vieja está revocada en
+// Odoo) y solo ensucia la tabla: se borra sola al listar. Las activas nunca se tocan.
+const DIAS_HISTORIAL = 30;
+async function purgarHistorial(cliente) {
+  const { rows } = await cliente.query(
+    `SELECT id FROM integration_credentials
+      WHERE NOT activo AND updated_at < now() - ($1::int || ' days')::interval`,
+    [DIAS_HISTORIAL]
+  );
+  if (!rows.length) return 0;
+  const ids = rows.map(r => r.id);
+  await cliente.query('UPDATE integration_credentials SET reemplaza_a = NULL WHERE reemplaza_a = ANY($1::int[])', [ids]);
+  await cliente.query('DELETE FROM integration_credentials WHERE id = ANY($1::int[])', [ids]);
+  return ids.length;
+}
+
 // ── Listado ──────────────────────────────────────────────────
 router.get('/', async (req, res) => {
   try {
+    purgarHistorial(pool).catch(err => console.error('[admin/credentials purga]', err.message));
     const { rows } = await pool.query(
       `SELECT ${CAMPOS} FROM integration_credentials
         ORDER BY servicio, entorno, activo DESC, created_at DESC`
@@ -50,6 +69,17 @@ router.get('/', async (req, res) => {
     res.json({ success: true, data: rows.map(conEstado) });
   } catch (err) {
     console.error('[admin/credentials GET]', err.message);
+    res.status(500).json({ success: false, error: 'Error interno' });
+  }
+});
+
+// ── Purga a pedido (botón "Limpiar historial") ───────────────
+router.post('/purgar', requireGodmode, async (req, res) => {
+  try {
+    const n = await purgarHistorial(pool);
+    res.json({ success: true, data: { borradas: n } });
+  } catch (err) {
+    console.error('[admin/credentials purgar]', err.message);
     res.status(500).json({ success: false, error: 'Error interno' });
   }
 });
@@ -146,23 +176,38 @@ router.put('/:id', requireGodmode, async (req, res) => {
   }
 });
 
-// ── Borrar (solo inactivas, para no perder el historial en uso) ──
+// ── Borrar ───────────────────────────────────────────────────
+// Inactivas: se borran sin más. Activas: solo con ?forzar=1 (el Admin lo confirma antes),
+// porque la integración se queda sin clave hasta que se cargue otra.
 router.delete('/:id', requireGodmode, async (req, res) => {
+  const forzar = req.query.forzar === '1';
+  const cliente = await pool.connect();
   try {
-    const { rows } = await pool.query(
-      'DELETE FROM integration_credentials WHERE id = $1 AND NOT activo RETURNING id, servicio, entorno',
-      [req.params.id]
-    );
-    if (!rows[0]) {
-      return res.status(400).json({
-        success: false,
-        error: 'No existe o está activa. Desactivala antes de borrarla.' });
+    await cliente.query('BEGIN');
+    const { rows: previas } = await cliente.query(
+      'SELECT id, servicio, entorno, activo FROM integration_credentials WHERE id = $1 FOR UPDATE', [req.params.id]);
+    const fila = previas[0];
+    if (!fila) { await cliente.query('ROLLBACK'); return res.status(404).json({ success: false, error: 'No existe' }); }
+    if (fila.activo && !forzar) {
+      await cliente.query('ROLLBACK');
+      return res.status(400).json({ success: false, code: 'ACTIVA',
+        error: 'Está activa: la integración se quedaría sin clave. Confirmá que la querés borrar igual.' });
     }
-    credenciales.invalidar(rows[0].servicio, rows[0].entorno);
+    await cliente.query('UPDATE integration_credentials SET reemplaza_a = NULL WHERE reemplaza_a = $1', [fila.id]);
+    await cliente.query('DELETE FROM integration_credentials WHERE id = $1', [fila.id]);
+    await cliente.query(
+      `INSERT INTO admin_logs (user_id,action,target,detail) VALUES ($1,'credencial_borrada',$2,$3)`,
+      [req.user.id, `${fila.servicio}/${fila.entorno}`, fila.activo ? 'estaba activa' : 'historial']
+    ).catch(() => {});
+    await cliente.query('COMMIT');
+    credenciales.invalidar(fila.servicio, fila.entorno);
     res.json({ success: true });
   } catch (err) {
+    await cliente.query('ROLLBACK');
     console.error('[admin/credentials DELETE]', err.message);
     res.status(500).json({ success: false, error: 'Error interno' });
+  } finally {
+    cliente.release();
   }
 });
 

@@ -128,10 +128,11 @@ router.get('/v2/inicio', async (req, res) => {
     detalle: { nombre: l.full_name, telefono: l.phone, correo: l.email }, desde: l.created_at });
 
   const credenciales = await bloque(errores, 'atencion_credenciales', () => filas(
-    `SELECT id, servicio, etiqueta, expira_el FROM integration_credentials
-      WHERE activo AND expira_el IS NOT NULL AND expira_el <= CURRENT_DATE + 15 ORDER BY expira_el`), []);
+    `SELECT id, servicio, entorno, etiqueta, expira_el, (expira_el < CURRENT_DATE) AS vencida FROM integration_credentials
+      WHERE activo AND expira_el IS NOT NULL AND expira_el <= CURRENT_DATE + 15 ORDER BY (entorno = 'prod') DESC, expira_el`), []);
+  // Solo las activas: una clave ya rotada (inactiva) no es un pendiente, es historial.
   for (const c of credenciales) atencion.push({ tipo: 'credencial', id: c.id, titulo: c.etiqueta || c.servicio,
-    detalle: { servicio: c.servicio, vence: c.expira_el }, desde: null });
+    detalle: { servicio: c.servicio, entorno: c.entorno || null, vence: c.expira_el, vencida: !!c.vencida }, desde: null });
 
   const fallidos = await bloque(errores, 'atencion_trabajos', () => filas(
     `SELECT j.id, j.step, j.error, j.started_at, cs.service, cs.slug FROM provisioning_jobs j

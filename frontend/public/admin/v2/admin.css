@@ -184,8 +184,34 @@ dl.kv dt{color:var(--suave)} dl.kv dd{margin:0;font-weight:500;overflow-wrap:any
 .cargando{padding:40px;text-align:center;color:var(--suave)}
 
 /* Login */
-.login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
-.login form{width:100%;max-width:380px;display:flex;flex-direction:column;gap:14px}
+.login{min-height:100vh;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,4fr)}
+.login-marca{position:relative;display:flex;flex-direction:column;justify-content:center;padding:48px 56px;color:#fff;
+  background:radial-gradient(1100px 600px at 10% 10%,#1D4ED8 0%,transparent 60%),radial-gradient(800px 500px at 90% 90%,#1254A4 0%,transparent 55%),var(--navy)}
+.login-marca::after{content:'';position:absolute;inset:0;background:
+  linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);background-size:36px 36px;
+  mask-image:radial-gradient(circle at 30% 40%,#000 0,transparent 70%);pointer-events:none}
+.login-marca-int{position:relative;max-width:440px}
+.login-logo{width:72px;height:72px;border-radius:18px;background:#fff;color:var(--navy);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:24px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.login-logo img{width:100%;height:100%;object-fit:contain;padding:8px;box-sizing:border-box}
+.login-logo.chico{width:36px;height:36px;border-radius:9px;font-size:13px;background:var(--navy);color:#fff;box-shadow:none}
+.login-logo.chico img{padding:3px}
+.login-nombre{margin-top:22px;font-size:30px;font-weight:700;letter-spacing:.06em} .login-nombre span{font-weight:400;opacity:.8}
+.login-lema{margin:14px 0 0;font-size:16px;line-height:1.5;color:rgba(255,255,255,.82)}
+.login-pie{position:absolute;left:56px;bottom:28px;font-size:12px;color:rgba(255,255,255,.55)}
+.login-form{align-self:center;justify-self:center;width:100%;max-width:400px;margin:24px;display:flex;flex-direction:column;gap:14px;box-shadow:0 1px 2px rgba(16,24,40,.05),0 12px 32px -12px rgba(16,24,40,.18)}
+.login-form h1{font-size:20px;margin:4px 0 0}
+.login-cab{display:none;align-items:center;gap:10px}
+.login-pass{position:relative;display:block} .login-pass input{width:100%;padding-right:52px;box-sizing:border-box}
+.login-ver{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--azul);font:inherit;font-size:12px;font-weight:600;cursor:pointer;padding:6px 8px;border-radius:6px}
+.login-ver:hover{background:var(--azul-claro)}
+.login-links{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.login-form .btn.pri{height:42px;font-size:15px}
+@media (max-width:860px){
+  .login{grid-template-columns:1fr;background:var(--fondo)}
+  .login-marca{display:none}
+  .login-cab{display:flex}
+  .login-form{margin:16px auto;box-shadow:none}
+}
 
 /* Estado */
 .card.estado-falla{border-left:3px solid #F04438} .card.estado-aviso{border-left:3px solid #F79009}

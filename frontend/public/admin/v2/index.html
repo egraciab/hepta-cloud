@@ -7,7 +7,7 @@
 <title>Admin · HEPTA Cloud</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="admin.css?v=2">
+<link rel="stylesheet" href="admin.css?v=3">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -17,14 +17,29 @@
 <!-- Admin nuevo de HEPTA Cloud. Convive con el actual (/admin/): misma sesión, mismas rutas de la API.
      Lo que todavía no se pasó tiene un enlace al Admin actual. Código en js/ (módulos, sin bundler). -->
 <div id="login" class="login" hidden>
-  <form class="card pad" id="login-form" novalidate>
-    <div style="display:flex;align-items:center;gap:10px"><div class="av" style="background:#0D1F5C;color:#fff">H7</div><b style="letter-spacing:.04em">HEPTA <span class="muted" style="font-weight:400">CLOUD</span></b></div>
-    <h1 style="font-size:18px">Entrar al Admin</h1>
-    <label class="fld">Correo<input type="email" id="l-email" autocomplete="username" required></label>
-    <label class="fld">Contraseña<input type="password" id="l-pass" autocomplete="current-password" required></label>
-    <div class="aviso bad" id="l-err" hidden></div>
+  <div class="login-marca" aria-hidden="true">
+    <div class="login-marca-int">
+      <div class="login-logo" id="login-logo"><span class="login-logo-txt">H7</span></div>
+      <div class="login-nombre">HEPTA <span>CLOUD</span></div>
+      <p class="login-lema">Panel de administración. ERP, correo, Drive y dominios de los clientes, en un solo lugar.</p>
+    </div>
+    <div class="login-pie">HEPTA E.A.S. · cloud.hepta.com.py</div>
+  </div>
+  <form class="card pad login-form" id="login-form" novalidate>
+    <div class="login-cab">
+      <div class="login-logo chico" id="login-logo-chico"><span class="login-logo-txt">H7</span></div>
+      <div><b style="letter-spacing:.04em">HEPTA <span class="muted" style="font-weight:400">CLOUD</span></b><div class="muted chico">Admin</div></div>
+    </div>
+    <h1>Entrar al Admin</h1>
+    <p class="muted chico" style="margin:-6px 0 0">Usá tu correo de HEPTA y tu contraseña del portal.</p>
+    <label class="fld">Correo<input type="email" id="l-email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" required></label>
+    <label class="fld">Contraseña
+      <span class="login-pass"><input type="password" id="l-pass" autocomplete="current-password" required>
+        <button type="button" class="login-ver" id="l-ver" aria-label="Mostrar la contraseña" aria-pressed="false">Ver</button></span>
+    </label>
+    <div class="aviso bad" id="l-err" role="alert" hidden></div>
     <button class="btn pri" type="submit" id="l-btn">Entrar</button>
-    <a href="/admin/" class="chico">Ir al Admin actual</a>
+    <div class="login-links"><a href="/portal/" class="chico" title="Se recupera desde el portal, con el mismo correo">Olvidé mi contraseña</a><a href="/admin/" class="chico">Ir al Admin actual</a></div>
   </form>
 </div>
 
@@ -48,6 +63,6 @@
   </div>
 </div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
-<script type="module" src="js/app.js?v=6"></script>
+<script type="module" src="js/app.js?v=7"></script>
 </body>
 </html>

@@ -10,6 +10,7 @@ const ACCIONES = {
   drive_custom_domain: 'agregó un dominio a HEPTA Drive', drive_add_users: 'sumó usuarios a HEPTA Drive',
   drive_user_delete: 'borró un usuario de HEPTA Drive', drive_secrets_download: 'bajó los secretos de HEPTA Drive',
   drive_secrets_saved: 'confirmó en KeePass los secretos de HEPTA Drive', update_user_access: 'cambió el acceso del usuario',
+  credencial_borrada: 'borró la credencial',
 };
 function detalle(l) {
   let d = l.detail;
