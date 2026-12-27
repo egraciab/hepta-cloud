@@ -202,7 +202,8 @@ router.delete('/:id', requireGodmode, async (req, res) => {
     // (Dentro, una sentencia fallida deja la transacción abortada y el COMMIT hace ROLLBACK sin avisar.)
     pool.query(
       `INSERT INTO admin_logs (user_id,action,target,detail) VALUES ($1,'credencial_borrada',$2,$3)`,
-      [req.user.id, `${fila.servicio}/${fila.entorno}`, fila.activo ? 'estaba activa' : 'historial']
+      [req.user.id, `${fila.servicio}/${fila.entorno}`,
+       JSON.stringify({ id: fila.id, servicio: fila.servicio, entorno: fila.entorno, estaba_activa: fila.activo })]
     ).catch(err => console.error('[admin/credentials DELETE] admin_logs:', err.message));
     res.json({ success: true });
   } catch (err) {
