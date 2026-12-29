@@ -127,7 +127,8 @@ net.connect = () => {            // los puertos de correo "abren" al instante
   const reporte = { chequeos: [
     { id: 'http:https://cloud.hepta.com.py/api/health', nombre: 'Hepta Cloud', destino: 'https://cloud.hepta.com.py/api/health', ok: true, motivo: '' },
     { id: 'http:https://rygtech.com.py/', nombre: 'RYG <script>', destino: 'https://rygtech.com.py/', ok: false, motivo: 'Name or service not known' },
-    { id: 'respaldos', nombre: 'Respaldos (copia al NAS)', destino: '/mnt/nas', ok: false, motivo: 'la última copia al NAS sin problemas fue hace 7 horas' }] };
+    { id: 'respaldos', nombre: 'Respaldos (copia al NAS)', destino: '/mnt/nas', ok: false, motivo: 'la última copia al NAS sin problemas fue hace 7 horas' },
+    { id: 'ups', nombre: 'UPS (energía de la granja)', destino: 'srv6ki', ok: true, motivo: 'en red · batería 100 % · 56 min de autonomía · carga 10 %' }] };
   r = await pedir('POST', '/api/monitor/vigia', { token: null, cuerpo: reporte, cab: { 'X-Monitor-Key': CLAVE } });
   check('monitor sin clave cargada: 503', r.status === 503);
   await q("INSERT INTO site_config VALUES ('monitor_api_key', $1)", [crypto.createHash('sha256').update(CLAVE).digest('hex')]);
@@ -142,7 +143,7 @@ net.connect = () => {            // los puertos de correo "abren" al instante
   r = await pedir('POST', '/api/monitor/vigia', { token: null, cuerpo: { chequeos: [...reporte.chequeos, { id: 'x', nombre: 'y', ok: 'true', extra: 'z'.repeat(5000) }] }, cab: { 'X-Monitor-Key': CLAVE } });
   check('reporte válido: 200', r.status === 200);
   const guardado = (await q("SELECT datos FROM monitor_reportes WHERE origen='vigia'")).rows[0].datos;
-  check('se guarda saneado: ok solo si es true, sin campos de más', guardado.chequeos[3].ok === false && !('extra' in guardado.chequeos[3]));
+  check('se guarda saneado: ok solo si es true, sin campos de más', guardado.chequeos[4].ok === false && !('extra' in guardado.chequeos[4]));
 
   r = await pedir('GET', '/api/admin/v2/estado');
   d = r.body.data;
@@ -150,6 +151,9 @@ net.connect = () => {            // los puertos de correo "abren" al instante
   check('respaldos: grupo propio en falla con el motivo', resp.estado === 'falla' && /7 horas/.test(resp.chequeos[0].detalle));
   check('vista de afuera: el vigía al día y el sitio caído', af.chequeos[0].estado === 'ok' && af.chequeos.some(x => x.nombre === 'RYG <script>' && x.estado === 'falla'));
   check('vista de afuera: no repite los respaldos', !af.chequeos.some(x => /Respaldos/.test(x.nombre)));
+  const en = grupo(d, 'energia');
+  check('energía: tarjeta propia con el detalle de la UPS aunque esté bien', en && en.estado === 'ok' && /56 min de autonomía/.test(en.chequeos[0].detalle));
+  check('vista de afuera: no repite la UPS', !af.chequeos.some(x => /UPS/.test(x.nombre)));
 
   // Con el detalle de hepta-backup-informe panel
   const detalle = JSON.parse(require('fs').readFileSync(process.env.PANEL_JSON || '/tmp/claude-0/panel.json', 'utf8'));

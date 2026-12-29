@@ -182,11 +182,17 @@ async function gruposVigia() {
   const resp = datos && datos.respaldos ? chequeosRespaldos(datos.respaldos)
     : lista.filter(x => x.id === 'respaldos').map(x => c(x.ok ? 'ok' : 'falla', 'Copias y retiro al NAS',
       x.ok ? 'sin alertas · última copia al NAS de menos de 4 h' : (x.motivo || 'falla')));
+  // La UPS la lee el vigía por NUT (desde el 28-dic): va en su propia tarjeta y siempre con el detalle
+  // (batería, minutos de autonomía, carga), también cuando está bien.
+  const ups = lista.find(x => x.id === 'ups');
+  const energia = ups ? [{ id: 'energia', nombre: 'Energía', nota: 'UPS APC SRV6KI leída por la tarjeta de red; en batería, hcsvrnd01 apaga la granja en orden a los 15 min o con menos de 25 min de autonomía.',
+    chequeos: [c(ups.ok ? 'ok' : 'falla', 'UPS de la granja', ups.motivo || (ups.ok ? 'en red' : 'falla')), ...(viejo ? [vigia] : [])] }] : [];
   return [
     { id: 'respaldos', nombre: 'Respaldos', nota: datos && datos.respaldos ? 'Copias cada 6 h en cada VM, retiradas al NAS cada 3 h, y copia cifrada fuera de sitio.' : undefined,
       chequeos: [...(resp.length ? resp : [c('sin_dato', 'Copias y retiro al NAS', 'el reporte no trae respaldos')]), ...(viejo ? [vigia] : [])] },
+    ...energia,
     { id: 'afuera', nombre: 'Vista de afuera', nota: 'Lo que ve el vigía de hcsvrnd01 a través de Cloudflare y el perimetral, como un cliente.',
-      chequeos: [vigia, ...lista.filter(x => x.id !== 'respaldos').map(conv)] },
+      chequeos: [vigia, ...lista.filter(x => x.id !== 'respaldos' && x.id !== 'ups').map(conv)] },
   ];
 }
 
