@@ -155,3 +155,20 @@ como un grupo propio. Si el reporte no llega por más de 15 minutos, el panel lo
 (no se muestra), y en HEPTA Cloud se guarda solo su SHA-256 en `site_config.monitor_api_key`. El detalle de los respaldos (cada VM, retiro al
 NAS, copia a Google Drive, export semanal y prueba de restauración) lo arma `hepta-backup-informe panel`, que el
 vigía llama en cada pasada: lee el NAS igual que el informe diario y no envía nada.
+
+## Energía: avisos propios de la UPS (`hepta-ups-aviso.py`, desde 2026-12-28)
+La UPS (APC Easy UPS SRV6KI con tarjeta de red AP9544) la lee NUT en `hcsvrnd01` (`upsc srv6ki`). Los avisos de energía van
+**aparte** de los del vigía: un correo corto por evento, con batería, autonomía y qué va a pasar, y un resumen semanal.
+- Lo llama `upsmon` como `NOTIFYCMD` en ONBATT, ONLINE, LOWBATT, COMMBAD, COMMOK, SHUTDOWN y REPLBATT; cron los lunes 08:00 con `semanal`.
+- Usa los mismos datos de correo que los informes (`/etc/hepta-backup-correo.conf`). Deja cada evento en `/var/lib/hepta-ups/eventos.log`.
+- El apagado ordenado lo decide `hepta-ups-vigilar` (cron cada minuto): 15 min en batería o menos de 25 min de autonomía → `hepta-apagar.sh --si`.
+- Probar sin corte: `hepta-ups-aviso evento ONBATT` (manda el correo real con los datos actuales) · `hepta-ups-aviso estado`.
+
+Instalación en `hcsvrnd01`:
+```bash
+cp infra/backup/hepta-ups-aviso.py /usr/local/sbin/hepta-ups-aviso && chmod 755 /usr/local/sbin/hepta-ups-aviso
+sed -i 's#^NOTIFYCMD .*#NOTIFYCMD /usr/local/sbin/hepta-ups-aviso#' /etc/nut/upsmon.conf
+grep -q "NOTIFYFLAG SHUTDOWN" /etc/nut/upsmon.conf || printf 'NOTIFYFLAG SHUTDOWN SYSLOG+EXEC\nNOTIFYFLAG REPLBATT SYSLOG+EXEC\n' >> /etc/nut/upsmon.conf
+systemctl restart nut-monitor
+echo '0 8 * * 1 root /usr/local/sbin/hepta-ups-aviso semanal >> /var/log/hepta-ups.log 2>&1' > /etc/cron.d/hepta-ups-semanal
+```
