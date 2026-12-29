@@ -50,7 +50,7 @@ net.connect = () => {            // los puertos de correo "abren" al instante
   const { Pool } = require('pg');
   const pool = new Pool({ host: process.env.DB_HOST, port: process.env.DB_PORT, database: 'hc', user: 'hc' });
   const q = (s, p) => pool.query(s, p);
-  await q(`DROP TABLE IF EXISTS monitor_reportes, managed_domains, mail_domains, admin_logs, instances, site_config, users, token_blacklist CASCADE;
+  await q(`DROP TABLE IF EXISTS monitor_metricas, monitor_incidentes, monitor_reportes, managed_domains, mail_domains, admin_logs, instances, site_config, users, token_blacklist CASCADE;
     CREATE TABLE admin_logs (id serial, user_id int, action text, target text, detail text);
     CREATE TABLE mail_domains (id serial, domain text);
     CREATE TABLE token_blacklist (jti text);
@@ -58,6 +58,7 @@ net.connect = () => {            // los puertos de correo "abren" al instante
     CREATE TABLE site_config (key text PRIMARY KEY, value text);
     CREATE TABLE instances (id serial PRIMARY KEY, user_id int, label text, db_name text, instance_url text, status text, custom_domain text);`);
   await q(require('fs').readFileSync(path.join(ROOT, 'sql/2026-11-28_monitor_reportes.sql'), 'utf8'));
+  await q(require('fs').readFileSync(path.join(ROOT, 'sql/2026-12-29_monitor_historia.sql'), 'utf8'));
   await q(require('fs').readFileSync(path.join(ROOT, 'sql/2026-11-28_dominios_vencimiento.sql'), 'utf8'));
   await q("INSERT INTO mail_domains (domain) VALUES ('rodan.heptacloud.com.py'), ('cliente.com.py')");
   const ADM = (await q("INSERT INTO users (email, full_name, role) VALUES ('steve@hepta.com.py','Esteban','godmode') RETURNING id")).rows[0].id;
@@ -151,8 +152,26 @@ net.connect = () => {            // los puertos de correo "abren" al instante
   check('respaldos: grupo propio en falla con el motivo', resp.estado === 'falla' && /7 horas/.test(resp.chequeos[0].detalle));
   check('vista de afuera: el vigía al día y el sitio caído', af.chequeos[0].estado === 'ok' && af.chequeos.some(x => x.nombre === 'RYG <script>' && x.estado === 'falla'));
   check('vista de afuera: no repite los respaldos', !af.chequeos.some(x => /Respaldos/.test(x.nombre)));
+  // Historia: un reporte con Hepta Cloud caído abre un incidente; el siguiente, con Hepta Cloud bien, lo cierra.
+  const HC = 'http:https://cloud.hepta.com.py/api/health';
+  const reporte2 = { ...reporte, chequeos: reporte.chequeos.map(x => x.id === HC ? { ...x, ok: false, motivo: 'respondió 502' } : { ...x, ms: 120 }), metricas: { 'ups.carga': 10, 'ups.autonomia_min': 56.5, 'mala clave!': 1, 'ups.bateria': 'x' } };
+  r = await pedir('POST', '/api/monitor/vigia', { token: null, cuerpo: reporte2, cab: { 'X-Monitor-Key': CLAVE } });
+  check('segundo reporte: 200', r.status === 200);
+  let inc = (await pedir('GET', '/api/admin/v2/estado/incidentes?dias=30')).body.data;
+  const deHC = () => inc.lista.filter(i => i.chequeo === HC);
+  check('incidente abierto para Hepta Cloud', deHC().length === 1 && !deHC()[0].hasta && inc.resumen.find(x => x.chequeo === HC).abierto);
+  check('los que ya estaban caídos desde el primer reporte tienen un solo incidente', inc.lista.filter(i => i.chequeo === 'respaldos').length === 1);
+  const ser = (await pedir('GET', `/api/admin/v2/estado/series?claves=ups.carga,ups.autonomia_min,ups.bateria,lat:${encodeURIComponent('http:https://rygtech.com.py/')},mala%20clave!&horas=24`)).body.data;
+  check('series: métricas de la UPS guardadas', ser['ups.carga'].length === 1 && ser['ups.carga'][0][1] === 10 && ser['ups.autonomia_min'][0][1] === 56.5);
+  check('series: latencia solo de los chequeos que la traen', ser['lat:http:https://rygtech.com.py/'].length === 1 && ser['lat:http:https://rygtech.com.py/'][0][1] === 120);
+  check('series: métrica con valor no numérico o clave rara no se guarda', ser['ups.bateria'].length === 0 && !('mala clave!' in ser));
+  r = await pedir('POST', '/api/monitor/vigia', { token: null, cuerpo: reporte, cab: { 'X-Monitor-Key': CLAVE } });
+  inc = (await pedir('GET', '/api/admin/v2/estado/incidentes?dias=30')).body.data;
+  check('al volver Hepta Cloud, el incidente se cierra con duración y disponibilidad', deHC().length === 1 && deHC()[0].hasta && inc.resumen.find(x => x.chequeo === HC).abierto === false && inc.resumen.find(x => x.chequeo === HC).disponibilidad > 99);
+  const estadoConSerie = (await pedir('GET', '/api/admin/v2/estado?fresco=1')).body.data;
+  check('la vista de afuera marca qué serie tiene cada chequeo', grupo(estadoConSerie, 'afuera').chequeos.some(x => x.serie && x.serie.startsWith('lat:')));
   const en = grupo(d, 'energia');
-  check('energía: tarjeta propia con el detalle de la UPS aunque esté bien', en && en.estado === 'ok' && /56 min de autonomía/.test(en.chequeos[0].detalle));
+  check('energía: tarjeta propia con el detalle de la UPS aunque esté bien', en && en.estado === 'ok' && /56 min de autonomía/.test(en.chequeos[0].detalle) && en.chequeos[0].series.length === 3);
   check('vista de afuera: no repite la UPS', !af.chequeos.some(x => /UPS/.test(x.nombre)));
 
   // Con el detalle de hepta-backup-informe panel

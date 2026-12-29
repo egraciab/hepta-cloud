@@ -54,6 +54,8 @@ function api(req, body) {
       eventos: { formulario: { n: 12, personas: 10 }, pedido: { n: 4, personas: 4 }, whatsapp: { n: 6, personas: 5 }, pago: { n: 1, personas: 1 } }, leads_web: 3, desde: '2026-11-30' });
   }
   if (p.startsWith('/admin/v2/dominios/') && m === 'PUT') { llamadas.push('DOMINIO ' + p + ' ' + JSON.stringify(body)); return ok({}); }
+  if (p.startsWith('/admin/v2/estado/series')) return ok({ 'ups.autonomia_min': [[1, 70], [2, 68], [3, 61]], 'ups.carga': [[1, 8], [2, 9], [3, 10]], 'ups.bateria': [[1, 100], [2, 100], [3, 100]], 'lat:http:https://cloud.hepta.com.py/api/health': [[1, 120], [2, 300], [3, 140]] });
+  if (p.startsWith('/admin/v2/estado/incidentes')) return ok({ dias: 1, lista: [{ id: 1, chequeo: 'http:https://cloud.hepta.com.py/api/health', nombre: 'Hepta Cloud', desde: h(3), hasta: h(2.5), minutos: 30, motivo: 'respondió 502' }], resumen: [{ chequeo: 'http:https://cloud.hepta.com.py/api/health', nombre: 'Hepta Cloud', incidentes: 1, minutos: 30, abierto: false, disponibilidad: 97.917 }] });
   if (p === '/admin/v2/estado') return ok({ revisado: h(0.01), duracion_ms: 900, estado: 'falla', cuenta: { ok: 3, aviso: 1, falla: 1, sin_dato: 0 }, grupos: [
     { id: 'erp', nombre: 'HEPTA ERP', enlace: '#/servicios/erp', estado: 'falla', chequeos: [{ estado: 'ok', nombre: 'API de alta de tenants', detalle: 'responde · 40 ms' }, { estado: 'ok', nombre: 'API del NGINX perimetral', detalle: 'responde · 30 ms' },
       { estado: 'falla', nombre: 'Tenants activos', detalle: '1 de 4 no responden', items: [{ estado: 'ok', nombre: 'Estudio Elena Prono', detalle: 'elenaprono.com.py · 120 ms', enlace: '#/servicios/erp?q=elenaprono.com.py' }, { estado: 'falla', nombre: 'Sistema de Rodri <b>x</b>', detalle: 'rygtech.com.py · ENOTFOUND', enlace: '#/servicios/erp?q=rygtech.com.py' }] }] },
@@ -66,7 +68,8 @@ function api(req, body) {
       { estado: 'ok', nombre: 'Retiro al NAS', detalle: 'último sin problemas hace 1 h · NAS con 61% libre (2.1 TB)' },
       { estado: 'ok', nombre: 'Respaldos de datos a Google Drive', detalle: 'Última subida verificada: 28-nov 02:00 · 7 VM · 3,2 GB' },
       { estado: 'ok', nombre: 'Prueba de restauración del ERP', detalle: 'Última prueba: 01-nov 05:00 · resultado OK · 4 min' }] },
-    { id: 'afuera', nombre: 'Vista de afuera', nota: 'Lo que ve el vigía.', estado: 'ok', chequeos: [{ estado: 'ok', nombre: 'Vigía de hcsvrnd01', detalle: 'reportó hace 2 min' }] }] });
+    { id: 'energia', nombre: 'Energía', nota: 'UPS APC SRV6KI leída por la tarjeta de red.', estado: 'ok', chequeos: [{ estado: 'ok', nombre: 'UPS de la granja', detalle: 'en red · batería 100 % · 61 min de autonomía · carga 10 %', series: [['ups.autonomia_min', 'Autonomía (min)'], ['ups.carga', 'Carga (%)'], ['ups.bateria', 'Batería (%)']] }] },
+    { id: 'afuera', nombre: 'Vista de afuera', nota: 'Lo que ve el vigía.', estado: 'ok', chequeos: [{ estado: 'ok', nombre: 'Vigía de hcsvrnd01', detalle: 'reportó hace 2 min' }, { estado: 'ok', nombre: 'Hepta Cloud (sitio, Admin y portal)', detalle: 'https://cloud.hepta.com.py/api/health', serie: 'lat:http:https://cloud.hepta.com.py/api/health', unidad: 'ms' }] }] });
   if (p === '/admin/mail/health') return ok({ mailcow: 'ok' });
   // Pedido con Mail y Drive
   if (p === '/admin/mail/domains' && m === 'POST') { llamadas.push('MAIL ' + JSON.stringify(body)); return ok({ domain: body.domain, created: true }); }

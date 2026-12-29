@@ -258,3 +258,12 @@ CNAME con proxy a nuestro balanceador desde otra cuenta de Cloudflare da error 1
   `credencial_borrada`), **Limpiar historial** (`POST /api/admin/credentials/purgar`) y purga automática al listar de las inactivas
   con más de 30 días (`DIAS_HISTORIAL`). El aviso "Requiere atención" del Inicio v2 ya mostraba solo credenciales **activas**; ahora dice
   el entorno (prod/test), si venció o vence, y sugiere eliminarla si ese entorno no se usa. `tests/harness_admin_v2.js` (27).
+- 2026-12-29 — **Estado con historia: curvas e incidentes** (pedido de Steve: "un dashboard de toda la infra"; fase 1 de
+  `diseno-hc-admin-estado-dashboard.md` del Project). El reporte del vigía ya no se pierde: `monitor_metricas` (latencia por
+  chequeo y métricas de la UPS, 90 días) y `monitor_incidentes` (se abre cuando un chequeo pasa de bien a mal, se cierra al
+  volver) en `sql/2026-12-29_monitor_historia.sql`. `GET /api/admin/v2/estado/series?claves=&horas=` (promedio por tramo, ≤300
+  puntos) y `GET .../estado/incidentes?dias=` (lista + resumen por chequeo con minutos caído y disponibilidad). En la pantalla:
+  rango 6 h / 24 h / 7 días / 30 días, curva de la UPS (autonomía, carga, batería) en la tarjeta Energía, sparkline de latencia
+  al lado de cada servicio de "Vista de afuera" y tarjeta **Incidentes**. El vigía (`infra/backup/hepta-vigia.py`) mide `ms`
+  por chequeo y manda `metricas` de la UPS. Pruebas: `harness_estado.js` (57) y mocks en `harness_admin_v2_ui.js`.
+  Pendiente (fase 2): reporte de nodos (LXD, Ceph, RAM, iLO) y tarjeta "Clúster físico".

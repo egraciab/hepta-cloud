@@ -20,7 +20,7 @@ Qué revisa: la lista de abajo (CHEQUEOS), o las líneas CHEQUEO= de /etc/hepta-
 respaldos y, si NUT está instalado (upsc), la UPS: en batería avisa en la primera pasada.
 El correo sale con los datos de /etc/hepta-backup-correo.conf (los mismos de los informes de respaldos).
 """
-import getpass, html, json, os, re, shutil, smtplib, subprocess, socket, ssl, sys, urllib.request
+import getpass, html, json, os, re, shutil, smtplib, subprocess, socket, ssl, sys, time, urllib.request
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from email.utils import formatdate, make_msgid
@@ -74,10 +74,16 @@ def leer_conf(ruta):
     return c, chequeos
 
 
+UPS_METRICAS = {}
+ULTIMA_MS = {}   # latencia de la última prueba por destino (para las curvas del panel)
+
+
 def probar_http(url):
+    t0 = time.monotonic()
     try:
         req = urllib.request.Request(url, headers={'User-Agent': 'hepta-vigia/1'})
         with urllib.request.urlopen(req, timeout=ESPERA, context=ssl.create_default_context()) as r:
+            ULTIMA_MS[url] = round((time.monotonic() - t0) * 1000)
             return (True, '') if r.status == 200 else (False, f"respondió {r.status}")
     except urllib.error.HTTPError as ex:
         return False, f"respondió {ex.code}"
@@ -88,8 +94,10 @@ def probar_http(url):
 
 def probar_tcp(destino):
     host, _, puerto = destino.rpartition(':')
+    t0 = time.monotonic()
     try:
         with socket.create_connection((host, int(puerto)), timeout=ESPERA):
+            ULTIMA_MS[destino] = round((time.monotonic() - t0) * 1000)
             return True, ''
     except Exception as ex:
         return False, re.sub(r'\s+', ' ', str(ex))[:140] or type(ex).__name__
@@ -129,6 +137,16 @@ def probar_ups():
     d = dict(l.split(': ', 1) for l in salida.stdout.splitlines() if ': ' in l)
     estado, carga = d.get('ups.status', '?'), d.get('battery.charge', '?')
     minutos = int(float(d.get('battery.runtime', 0)) // 60)
+    try:
+        UPS_METRICAS.update({'ups.carga': float(d.get('ups.load', 0)), 'ups.bateria': float(d.get('battery.charge', 0)),
+                             'ups.autonomia_min': round(float(d.get('battery.runtime', 0)) / 60, 1),
+                             'ups.en_bateria': 1 if 'OB' in estado.split() else 0})
+        if d.get('ups.temperature'):
+            UPS_METRICAS['ups.temperatura'] = float(d['ups.temperature'])
+        if d.get('input.voltage'):
+            UPS_METRICAS['ups.entrada_v'] = float(d['input.voltage'])
+    except ValueError:
+        pass
     resumen = f"batería {carga} % · {minutos} min de autonomía · carga {d.get('ups.load', '?')} %"
     if 'OB' in estado.split():
         return False, 'EN BATERÍA (corte de luz) · ' + resumen
@@ -147,7 +165,10 @@ def revisar(chequeos, ahora):
         ok, motivo = probar_http(destino) if tipo == 'http' else probar_tcp(destino)
         if not ok:                                   # un segundo intento: evita avisar por un paquete perdido
             ok, motivo = probar_http(destino) if tipo == 'http' else probar_tcp(destino)
-        res.append({'id': f"{tipo}:{destino}", 'nombre': nombre, 'destino': destino, 'ok': ok, 'motivo': motivo})
+        r = {'id': f"{tipo}:{destino}", 'nombre': nombre, 'destino': destino, 'ok': ok, 'motivo': motivo}
+        if ok and destino in ULTIMA_MS:
+            r['ms'] = ULTIMA_MS[destino]
+        res.append(r)
     ok, motivo = probar_respaldos(ahora)
     res.append({'id': 'respaldos', 'nombre': 'Respaldos (copia al NAS)', 'destino': NAS, 'ok': ok, 'motivo': motivo})
     ups = probar_ups()
@@ -215,7 +236,9 @@ def reportar_panel(conf, res):
     url, clave = conf.get('PANEL_URL', ''), conf.get('PANEL_KEY', '')
     if not url or not clave:
         return None
-    cuerpo_ = {'chequeos': [{k: r[k] for k in ('id', 'nombre', 'destino', 'ok', 'motivo')} for r in res]}
+    cuerpo_ = {'chequeos': [{k: r[k] for k in ('id', 'nombre', 'destino', 'ok', 'motivo', 'ms') if k in r} for r in res]}
+    if UPS_METRICAS:
+        cuerpo_['metricas'] = dict(UPS_METRICAS)
     detalle = respaldos_detalle()
     if detalle is not None:
         cuerpo_['respaldos'] = detalle
