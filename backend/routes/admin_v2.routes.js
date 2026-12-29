@@ -11,6 +11,7 @@
 //    GET /api/admin/v2/clientes/:id    → la ficha: datos, usuarios, instancias, drive, correo, leads, actividad
 //    GET /api/admin/v2/buscar?q=       → búsqueda global (Ctrl K)
 //    GET /api/admin/v2/estado          → estado de ERP, Mail, Drive, respaldos y vista de afuera (?fresco=1)
+//    GET /api/admin/v2/estado/series   → curvas (?claves=lat:…,ups.carga&horas=24) · /estado/incidentes (?dias=30)
 //    GET /api/admin/v2/dominios        → dominios gestionados con su vencimiento (y los que están en uso sin cargar)
 //    GET /api/admin/v2/metricas?dias=  → visitas y conversiones del sitio (1, 7, 30 o 90 días)
 //    PUT /api/admin/v2/dominios/:d     → carga o cambia el vencimiento de un dominio · DELETE lo quita de la lista
@@ -39,6 +40,14 @@ const filas = async (sql, params) => (await pool.query(sql, params)).rows;
 const uno   = async (sql, params) => (await pool.query(sql, params)).rows[0] || null;
 
 // ── Estado de la plataforma ──────────────────────────────────
+router.get('/v2/estado/series', async (req, res) => {
+  try { res.json({ success: true, data: await estado.series(String(req.query.claves || '').split(',').map(x => x.trim()).filter(Boolean), req.query.horas) }); }
+  catch (err) { console.error('[admin/v2 estado/series]', err.message); res.status(500).json({ success: false, error: 'No se pudieron leer las series' }); }
+});
+router.get('/v2/estado/incidentes', async (req, res) => {
+  try { res.json({ success: true, data: await estado.incidentes(req.query.dias) }); }
+  catch (err) { console.error('[admin/v2 estado/incidentes]', err.message); res.status(500).json({ success: false, error: 'No se pudieron leer los incidentes' }); }
+});
 router.get('/v2/estado', async (req, res) => {
   try { res.json({ success: true, data: await estado.estado({ fresco: req.query.fresco === '1' }) }); }
   catch (err) { console.error('[admin/v2 estado]', err.message); res.status(500).json({ success: false, error: 'No se pudo revisar el estado' }); }

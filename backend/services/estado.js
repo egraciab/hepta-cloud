@@ -178,7 +178,7 @@ async function gruposVigia() {
   const viejo = min > VIGIA_VIEJO_MIN;
   const vigia = c(viejo ? 'aviso' : 'ok', 'Vigía de hcsvrnd01',
     viejo ? `último reporte hace ${Math.round(min)} min: puede estar caído hcsvrnd01 o su cron` : `reportó hace ${Math.max(0, Math.round(min))} min`);
-  const conv = (x) => c(x.ok ? 'ok' : 'falla', x.nombre, x.ok ? (x.destino || '') : (x.motivo || 'falla'));
+  const conv = (x) => c(x.ok ? 'ok' : 'falla', x.nombre, x.ok ? (x.destino || '') : (x.motivo || 'falla'), x.ms != null || /^(http|tcp):/.test(x.id) ? { serie: `lat:${x.id}`, unidad: 'ms' } : undefined);
   const resp = datos && datos.respaldos ? chequeosRespaldos(datos.respaldos)
     : lista.filter(x => x.id === 'respaldos').map(x => c(x.ok ? 'ok' : 'falla', 'Copias y retiro al NAS',
       x.ok ? 'sin alertas · última copia al NAS de menos de 4 h' : (x.motivo || 'falla')));
@@ -186,7 +186,7 @@ async function gruposVigia() {
   // (batería, minutos de autonomía, carga), también cuando está bien.
   const ups = lista.find(x => x.id === 'ups');
   const energia = ups ? [{ id: 'energia', nombre: 'Energía', nota: 'UPS APC SRV6KI leída por la tarjeta de red; en batería, hcsvrnd01 apaga la granja en orden a los 15 min o con menos de 25 min de autonomía.',
-    chequeos: [c(ups.ok ? 'ok' : 'falla', 'UPS de la granja', ups.motivo || (ups.ok ? 'en red' : 'falla')), ...(viejo ? [vigia] : [])] }] : [];
+    chequeos: [c(ups.ok ? 'ok' : 'falla', 'UPS de la granja', ups.motivo || (ups.ok ? 'en red' : 'falla'), { series: [['ups.autonomia_min', 'Autonomía (min)'], ['ups.carga', 'Carga (%)'], ['ups.bateria', 'Batería (%)']] }), ...(viejo ? [vigia] : [])] }] : [];
   return [
     { id: 'respaldos', nombre: 'Respaldos', nota: datos && datos.respaldos ? 'Copias cada 6 h en cada VM, retiradas al NAS cada 3 h, y copia cifrada fuera de sitio.' : undefined,
       chequeos: [...(resp.length ? resp : [c('sin_dato', 'Copias y retiro al NAS', 'el reporte no trae respaldos')]), ...(viejo ? [vigia] : [])] },
@@ -269,7 +269,16 @@ function sanearReporte(cuerpo) {
   const lista = Array.isArray(cuerpo && cuerpo.chequeos) ? cuerpo.chequeos.slice(0, 50) : null;
   if (!lista) return null;
   const txt = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').slice(0, n);
-  const datos = { chequeos: lista.map(x => ({ id: txt(x.id, 120), nombre: txt(x.nombre, 80), destino: txt(x.destino, 160), ok: x.ok === true, motivo: txt(x.motivo, 300) })) };
+  const ms = (v) => (Number.isFinite(Number(v)) && Number(v) >= 0 && Number(v) < 600000 ? Math.round(Number(v)) : null);
+  const datos = { chequeos: lista.map(x => ({ id: txt(x.id, 120), nombre: txt(x.nombre, 80), destino: txt(x.destino, 160), ok: x.ok === true, motivo: txt(x.motivo, 300),
+    ...(ms(x.ms) !== null ? { ms: ms(x.ms) } : {}) })) };
+  // Métricas numéricas sueltas (hoy: la UPS). Claves cortas y conocidas; valores finitos.
+  if (cuerpo.metricas && typeof cuerpo.metricas === 'object') {
+    datos.metricas = {};
+    for (const [k, v] of Object.entries(cuerpo.metricas).slice(0, 40)) {
+      if (/^[a-z0-9_.:-]{1,60}$/.test(k) && Number.isFinite(Number(v))) datos.metricas[k] = Number(v);
+    }
+  }
   const r = cuerpo.respaldos;
   if (r && typeof r === 'object') {
     const est = (v) => (['ok', 'aviso', 'falla'].includes(v) ? v : 'sin_dato');
@@ -289,14 +298,81 @@ function sanearReporte(cuerpo) {
   }
   return datos;
 }
+const DIAS_HISTORIA = 90;
 async function guardarReporte(origen, cuerpo) {
   const datos = sanearReporte(cuerpo);
   if (!datos) return false;
+  const previo = await pool.query('SELECT datos FROM monitor_reportes WHERE origen = $1', [origen]);
   await pool.query(
     `INSERT INTO monitor_reportes (origen, recibido, datos) VALUES ($1, now(), $2)
      ON CONFLICT (origen) DO UPDATE SET recibido = EXCLUDED.recibido, datos = EXCLUDED.datos`, [origen, datos]);
   if (ultimo) ultimo = null;          // que el panel lo muestre en la próxima consulta
+  try {
+    await historiar(origen, datos, previo.rows[0] ? previo.rows[0].datos : null);
+  } catch (err) {
+    console.error('[estado historia]', err.message);   // la historia nunca frena el reporte
+  }
   return true;
 }
 
-module.exports = { estado, guardarReporte, olvidar: () => { ultimo = null; }, _test: { peor, sanearReporte, reiniciar: () => { ultimo = null; } } };
+// Historia: series de métricas e incidentes abiertos/cerrados a partir del reporte anterior y el actual.
+async function historiar(origen, datos, previo) {
+  const filas = [];
+  for (const x of datos.chequeos) if (x.ms != null) filas.push([`lat:${x.id}`, x.ms]);
+  for (const [k, v] of Object.entries(datos.metricas || {})) filas.push([k, v]);
+  if (filas.length) {
+    await pool.query(
+      `INSERT INTO monitor_metricas (t, clave, valor) SELECT now(), c, v FROM unnest($1::text[], $2::float8[]) AS u(c, v)
+       ON CONFLICT DO NOTHING`, [filas.map(f => f[0]), filas.map(f => f[1])]);
+    if (Math.random() < 0.02) await pool.query(`DELETE FROM monitor_metricas WHERE t < now() - ($1::int || ' days')::interval`, [DIAS_HISTORIA]);
+  }
+  const antes = new Map((previo && Array.isArray(previo.chequeos) ? previo.chequeos : []).map(x => [x.id, x.ok]));
+  for (const x of datos.chequeos) {
+    const estabaBien = antes.has(x.id) ? antes.get(x.id) : true;
+    if (estabaBien && !x.ok) {
+      await pool.query(
+        `INSERT INTO monitor_incidentes (origen, chequeo, nombre, desde, motivo)
+         SELECT $1, $2, $3, now(), $4 WHERE NOT EXISTS (SELECT 1 FROM monitor_incidentes WHERE origen = $1 AND chequeo = $2 AND hasta IS NULL)`,
+        [origen, x.id, x.nombre, x.motivo || '']);
+    } else if (x.ok) {
+      await pool.query('UPDATE monitor_incidentes SET hasta = now() WHERE origen = $1 AND chequeo = $2 AND hasta IS NULL', [origen, x.id]);
+    }
+  }
+}
+
+// Series para las curvas del panel: hasta 300 puntos por clave (promedio por tramo).
+async function series(claves, horas = 24) {
+  const lista = [...new Set((claves || []).filter(k => /^[a-z0-9_.:/-]{1,200}$/i.test(k)))].slice(0, 20);
+  if (!lista.length) return {};
+  const h = Math.min(Math.max(Number(horas) || 24, 1), 24 * DIAS_HISTORIA);
+  const tramo = Math.max(300, Math.round(h * 3600 / 300));        // segundos por punto
+  const { rows } = await pool.query(
+    `SELECT clave, to_timestamp(floor(extract(epoch FROM t) / $2) * $2) AS t, avg(valor) AS v, max(valor) AS mx, min(valor) AS mn
+       FROM monitor_metricas WHERE clave = ANY($1::text[]) AND t >= now() - ($3::int || ' hours')::interval
+      GROUP BY clave, 2 ORDER BY 2`, [lista, tramo, h]);
+  const out = {};
+  for (const k of lista) out[k] = [];
+  for (const r of rows) out[r.clave].push([Math.round(new Date(r.t).getTime() / 1000), Number(Number(r.v).toFixed(2)), Number(r.mx), Number(r.mn)]);
+  return out;
+}
+
+// Incidentes de los últimos días + resumen por chequeo (minutos caído, cantidad, disponibilidad).
+async function incidentes(dias = 30) {
+  const d = Math.min(Math.max(Number(dias) || 30, 1), DIAS_HISTORIA);
+  const { rows } = await pool.query(
+    `SELECT id, chequeo, nombre, desde, hasta, motivo,
+            round(extract(epoch FROM (coalesce(hasta, now()) - desde)) / 60) AS minutos
+       FROM monitor_incidentes WHERE coalesce(hasta, now()) >= now() - ($1::int || ' days')::interval
+      ORDER BY desde DESC LIMIT 300`, [d]);
+  const porChequeo = {};
+  const totalMin = d * 1440;
+  for (const r of rows) {
+    const p = porChequeo[r.chequeo] || (porChequeo[r.chequeo] = { chequeo: r.chequeo, nombre: r.nombre, incidentes: 0, minutos: 0, abierto: false });
+    p.incidentes += 1; p.minutos += Number(r.minutos); if (!r.hasta) p.abierto = true;
+  }
+  const resumen = Object.values(porChequeo).map(p => ({ ...p, disponibilidad: Number((100 * (1 - Math.min(p.minutos, totalMin) / totalMin)).toFixed(3)) }))
+    .sort((a, b) => b.minutos - a.minutos);
+  return { dias: d, lista: rows.map(r => ({ id: r.id, chequeo: r.chequeo, nombre: r.nombre, desde: r.desde, hasta: r.hasta, minutos: Number(r.minutos), motivo: r.motivo })), resumen };
+}
+
+module.exports = { estado, guardarReporte, series, incidentes, olvidar: () => { ultimo = null; }, _test: { peor, sanearReporte, reiniciar: () => { ultimo = null; } } };
