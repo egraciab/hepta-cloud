@@ -16,10 +16,11 @@ propio también está caído.
   hepta-vigia.py --configurar-panel   dirección y clave para reportar al panel "Estado" del Admin de HEPTA Cloud
                                       (la clave se pide sin mostrarla; en el Admin se guarda solo su SHA-256)
 
-Qué revisa: la lista de abajo (CHEQUEOS), o las líneas CHEQUEO= de /etc/hepta-vigia.conf si las hay.
+Qué revisa: la lista de abajo (CHEQUEOS), o las líneas CHEQUEO= de /etc/hepta-vigia.conf si las hay; además los
+respaldos y, si NUT está instalado (upsc), la UPS: en batería avisa en la primera pasada.
 El correo sale con los datos de /etc/hepta-backup-correo.conf (los mismos de los informes de respaldos).
 """
-import getpass, html, json, os, re, smtplib, subprocess, socket, ssl, sys, urllib.request
+import getpass, html, json, os, re, shutil, smtplib, subprocess, socket, ssl, sys, urllib.request
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from email.utils import formatdate, make_msgid
@@ -31,6 +32,7 @@ NAS = os.environ.get('HEPTA_NAS', '/mnt/nas/hepta-backups')
 MONTAJE = os.environ.get('HEPTA_NAS_MONTAJE', '/mnt/nas')
 PY = timezone(timedelta(hours=-3))
 FALLOS_PARA_AVISAR = 2          # revisiones seguidas con falla antes de avisar (2 × 5 min)
+UPS = 'srv6ki'               # nombre de la UPS en NUT (/etc/nut/ups.conf); se lee con `upsc srv6ki`
 RECORDAR_CADA_H = 6
 ESPERA = 10                      # segundos por chequeo
 
@@ -113,6 +115,32 @@ def probar_respaldos(ahora):
     return True, ''
 
 
+def probar_ups():
+    """La UPS como un chequeo más, leída de NUT (upsc). Si NUT no está instalado, no se revisa.
+    En batería es urgente: se avisa en la primera pasada, no en la segunda."""
+    if not shutil.which('upsc'):
+        return None
+    try:
+        salida = subprocess.run(['upsc', UPS], capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        return False, 'sin respuesta de NUT (upsc)'
+    if salida.returncode != 0:
+        return False, 'sin comunicación con la UPS: ' + (salida.stderr.strip().splitlines() or ['upsc falló'])[-1][:120]
+    d = dict(l.split(': ', 1) for l in salida.stdout.splitlines() if ': ' in l)
+    estado, carga = d.get('ups.status', '?'), d.get('battery.charge', '?')
+    minutos = int(float(d.get('battery.runtime', 0)) // 60)
+    resumen = f"batería {carga} % · {minutos} min de autonomía · carga {d.get('ups.load', '?')} %"
+    if 'OB' in estado.split():
+        return False, 'EN BATERÍA (corte de luz) · ' + resumen
+    if 'LB' in estado.split():
+        return False, 'BATERÍA BAJA · ' + resumen
+    if 'RB' in estado.split():
+        return False, 'la UPS pide cambio de batería · ' + resumen
+    if 'OL' not in estado.split():
+        return False, f"estado {estado} · {resumen}"
+    return True, 'en red · ' + resumen
+
+
 def revisar(chequeos, ahora):
     res = []
     for tipo, nombre, destino in chequeos:
@@ -122,6 +150,9 @@ def revisar(chequeos, ahora):
         res.append({'id': f"{tipo}:{destino}", 'nombre': nombre, 'destino': destino, 'ok': ok, 'motivo': motivo})
     ok, motivo = probar_respaldos(ahora)
     res.append({'id': 'respaldos', 'nombre': 'Respaldos (copia al NAS)', 'destino': NAS, 'ok': ok, 'motivo': motivo})
+    ups = probar_ups()
+    if ups is not None:
+        res.append({'id': 'ups', 'nombre': 'UPS (energía de la granja)', 'destino': UPS, 'ok': ups[0], 'motivo': ups[1], 'urgente': True})
     return res
 
 
@@ -321,7 +352,7 @@ def main():
         if e['fallos'] == 1:
             e['desde'] = ahora.isoformat()
         item = {'nombre': r['nombre'], 'detalle': f"{r['motivo']} · desde {fecha(datetime.fromisoformat(e['desde']))} · {r['destino']}"}
-        if e['fallos'] >= FALLOS_PARA_AVISAR and not e.get('avisado'):
+        if e['fallos'] >= (1 if r.get('urgente') else FALLOS_PARA_AVISAR) and not e.get('avisado'):
             e['avisado'] = True; e['ultimo_aviso'] = ahora.isoformat(); nuevos.append(item)
         elif e.get('avisado') and (ahora - datetime.fromisoformat(e.get('ultimo_aviso', e['desde']))).total_seconds() >= RECORDAR_CADA_H * 3600:
             e['ultimo_aviso'] = ahora.isoformat(); recordar.append(item)
