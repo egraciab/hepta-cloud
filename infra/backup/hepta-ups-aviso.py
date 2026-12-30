@@ -61,9 +61,18 @@ def numero(d, k, defecto=None):
 
 
 def anotar(tipo, d):
-    os.makedirs(os.path.dirname(LOG), exist_ok=True)
-    with open(LOG, 'a', encoding='utf-8') as f:
-        f.write(f"{datetime.now(PY).isoformat(timespec='seconds')}\t{tipo}\t{d.get('ups.status', '?')}\t{d.get('battery.charge', '?')}\t{d.get('battery.runtime', '?')}\t{d.get('ups.load', '?')}\t{d.get('ups.temperature', '?')}\n")
+    """Deja el evento en el log. Si no puede (permisos: upsmon corre como `nut`), lo dice en syslog y sigue:
+    anotar nunca puede impedir el aviso."""
+    try:
+        os.makedirs(os.path.dirname(LOG), exist_ok=True)
+        with open(LOG, 'a', encoding='utf-8') as f:
+            f.write(_linea(tipo, d))
+    except OSError as ex:
+        print(f"aviso: no se pudo anotar {tipo} en {LOG}: {ex}", file=sys.stderr)
+
+
+def _linea(tipo, d):
+    return (f"{datetime.now(PY).isoformat(timespec='seconds')}\t{tipo}\t{d.get('ups.status', '?')}\t{d.get('battery.charge', '?')}\t{d.get('battery.runtime', '?')}\t{d.get('ups.load', '?')}\t{d.get('ups.temperature', '?')}\n")
 
 
 def eventos_desde(dias):

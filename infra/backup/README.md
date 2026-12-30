@@ -162,11 +162,14 @@ La UPS (APC Easy UPS SRV6KI con tarjeta de red AP9544) la lee NUT en `hcsvrnd01`
 - Lo llama `upsmon` como `NOTIFYCMD` en ONBATT, ONLINE, LOWBATT, COMMBAD, COMMOK, SHUTDOWN y REPLBATT; cron los lunes 08:00 con `semanal`.
 - Usa los mismos datos de correo que los informes (`/etc/hepta-backup-correo.conf`). Deja cada evento en `/var/lib/hepta-ups/eventos.log`.
 - El apagado ordenado lo decide `hepta-ups-vigilar` (cron cada minuto): 15 min en batería o menos de 25 min de autonomía → `hepta-apagar.sh --si`.
-- Probar sin corte: `hepta-ups-aviso evento ONBATT` (manda el correo real con los datos actuales) · `hepta-ups-aviso estado`.
+- Probar sin corte: `sudo -u nut hepta-ups-aviso evento ONBATT` (como lo corre upsmon; manda el correo real con los datos actuales) · `hepta-ups-aviso estado`.
+- Lección del 29-dic: probado a mano como root, el log quedó de root y `nut` no pudo escribirlo; el aviso del corte real no salió. Desde entonces anotar nunca bloquea el correo, y la prueba se hace como `nut`.
+- `override.battery.runtime.low` en `ups.conf` funciona pero el driver `snmp-ups` 2.8.1 registra "is immutable" en cada lectura; se quitó. La decisión de apagar la toma `hepta-ups-vigilar` (< 25 min / 15 min en batería).
 
 Instalación en `hcsvrnd01`:
 ```bash
 cp infra/backup/hepta-ups-aviso.py /usr/local/sbin/hepta-ups-aviso && chmod 755 /usr/local/sbin/hepta-ups-aviso
+install -d -o nut -g nut -m 755 /var/lib/hepta-ups    # upsmon corre NOTIFYCMD como `nut`: el log tiene que ser suyo
 sed -i 's#^NOTIFYCMD .*#NOTIFYCMD /usr/local/sbin/hepta-ups-aviso#' /etc/nut/upsmon.conf
 grep -q "NOTIFYFLAG SHUTDOWN" /etc/nut/upsmon.conf || printf 'NOTIFYFLAG SHUTDOWN SYSLOG+EXEC\nNOTIFYFLAG REPLBATT SYSLOG+EXEC\n' >> /etc/nut/upsmon.conf
 systemctl restart nut-monitor
