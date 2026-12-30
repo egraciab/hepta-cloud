@@ -170,6 +170,7 @@ Instalación en `hcsvrnd01`:
 ```bash
 cp infra/backup/hepta-ups-aviso.py /usr/local/sbin/hepta-ups-aviso && chmod 755 /usr/local/sbin/hepta-ups-aviso
 install -d -o nut -g nut -m 755 /var/lib/hepta-ups    # upsmon corre NOTIFYCMD como `nut`: el log tiene que ser suyo
+chgrp nut /etc/hepta-backup-correo.conf && chmod 640 /etc/hepta-backup-correo.conf   # y tiene que poder leer los datos del correo
 sed -i 's#^NOTIFYCMD .*#NOTIFYCMD /usr/local/sbin/hepta-ups-aviso#' /etc/nut/upsmon.conf
 grep -q "NOTIFYFLAG SHUTDOWN" /etc/nut/upsmon.conf || printf 'NOTIFYFLAG SHUTDOWN SYSLOG+EXEC\nNOTIFYFLAG REPLBATT SYSLOG+EXEC\n' >> /etc/nut/upsmon.conf
 systemctl restart nut-monitor
